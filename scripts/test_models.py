@@ -16,7 +16,7 @@ import numpy as np
 
 from embedded_models import (build_historical_cube, build_models as embedded_models,
                              build_tetrahedron)
-from immersed_models import build_models as immersed_models
+from immersed_models import build_models as immersed_models, build_immersed
 from singular_models import build_models as singular_models
 from mesh_geometry import (check_vertex_links, edge_incidence, orient_faces,
                            prepare_model, read_stl, stl_surface, triangle_defects,
@@ -167,6 +167,17 @@ class ModelGeometryTests(unittest.TestCase):
         # The old STL used c=1/6, beyond the valid uncollapsed range.
         with self.assertRaises(ValueError):
             build_historical_cube(b=0.5, c=1 / 6)
+
+    def test_legacy_mobius_band_models_remain_valid(self):
+        for genus in range(1, 7):
+            with self.subTest(genus=genus):
+                raw = build_immersed(genus, band_model="legacy")
+                model, report = prepare_model(raw)
+                self.assertTrue(report["closed_abstract_surface"])
+                self.assertEqual(len(model["vertices"]), raw["expected_vertices"])
+                np.testing.assert_allclose(
+                    triangle_defects(model["vertices"], model["triangles"]),
+                    raw["expected_defect"], atol=2e-8, rtol=0)
 
     def test_check_mode_does_not_rewrite_files_and_detects_changed_geometry(self):
         name = "embedded_orientable_g0_v4_tetrahedron"

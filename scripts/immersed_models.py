@@ -1,22 +1,26 @@
-"""Non-orientable immersions from the current paper, using its M(d) bands.
+"""Non-orientable immersions using the nine-vertex Möbius band M(d).
 
-The equations and face incidences are transcribed from
-``sections/immersion.tex`` (eq:imm-coordinates, eq:imm-faces,
-lem:uniform-core and thm:nonorientable).  This module is self-contained:
-it does not import the paper's illustration or verification scripts.
+Supports both band parameterisations:
+  - ``band_model="current"`` (default): the current manuscript's Appendix A
+    parameterisation ``M(p, q, h)`` (``sections/band-realisation.tex``,
+    equations (7)–(8), Lemma A.1: ``h > 0``, ``|q| < min{p, 5}``).
+  - ``band_model="legacy"``: the earlier alternative parameterisation
+    ``M_alt(b, z, epsilon)`` with ``0 < b < 2``, ``z > 0``,
+    ``0 < epsilon/(1+b) < 2b/3``.
 
-Coordinates of M(d) are numerical solutions, not claimed exact algebraic
-coordinates.  A positive epsilon separates the formerly singular sheets;
-the inequalities in lem:band-immersion are checked for every solution.
-The abstract surfaces are closed, but are non-orientable and have global
-self-intersections.  A raw STL of their faces is therefore a mathematical
-surface model, not the boundary of an ordinary printable solid.
+Coordinates of M(d) are numerical solutions verified against the paper's defect
+and immersion-domain inequalities.  The abstract surfaces are closed, but are
+non-orientable and have global self-intersections; a raw STL of their faces is
+a mathematical surface model, not the boundary of an ordinary printable solid.
 """
 
 from functools import lru_cache
 
 import numpy as np
-from scipy.optimize import least_squares
+from scipy.optimize import least_squares, root
+
+
+SQRT3 = np.sqrt(3.0)
 
 
 def _rotation(angle):
@@ -24,21 +28,7 @@ def _rotation(angle):
     return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
 
 
-def mobius_band(b, z, epsilon):
-    """Return M(b,z,epsilon); indices 0:3, 3:6, 6:9 are A, B, C."""
-    if b <= 0 or z <= 0 or epsilon < 0:
-        raise ValueError("M requires b,z > 0 and epsilon >= 0")
-    k = 1.0 / (b + 1.0)
-    base = np.array([
-        [1.0, 0.0, 0.0],
-        [b, -b / np.sqrt(3.0), np.sqrt(z)],
-        [b / 3.0, -(b + epsilon) / np.sqrt(3.0),
-         (1.0 + k * epsilon) * np.sqrt(z)],
-    ])
-    vertices = np.array([
-        _rotation(2.0 * np.pi * i / 3.0) @ vertex
-        for vertex in base for i in range(3)
-    ])
+def _band_faces():
     faces = []
     for i in range(3):
         a = lambda j: j % 3
@@ -51,7 +41,44 @@ def mobius_band(b, z, epsilon):
             [a(i - 1), b_index(i + 1), c],
             [c, a(i), a(i - 1)],
         ])
-    return vertices, faces
+    return faces
+
+
+def mobius_band_current(p, q, h):
+    """Return current Appendix A M(p, q, h); indices 0:3, 3:6, 6:9 are A, B, C."""
+    if h <= 0:
+        raise ValueError("M(p, q, h) requires h > 0")
+    base = np.array([
+        [p, q / SQRT3, 0.0],
+        [7.0, -7.0 / SQRT3, 4.0 * h],
+        [2.0, -10.0 / SQRT3, 5.0 * h],
+    ])
+    vertices = np.array([
+        _rotation(2.0 * np.pi * i / 3.0) @ vertex
+        for vertex in base for i in range(3)
+    ])
+    return vertices, _band_faces()
+
+
+def mobius_band(b, z, epsilon):
+    """Return alternative band M_alt(b, z, epsilon); indices 0:3, 3:6, 6:9 are A, B, C."""
+    if b <= 0 or z <= 0 or epsilon < 0:
+        raise ValueError("M_alt requires b,z > 0 and epsilon >= 0")
+    k = 1.0 / (b + 1.0)
+    base = np.array([
+        [1.0, 0.0, 0.0],
+        [b, -b / SQRT3, np.sqrt(z)],
+        [b / 3.0, -(b + epsilon) / SQRT3,
+         (1.0 + k * epsilon) * np.sqrt(z)],
+    ])
+    vertices = np.array([
+        _rotation(2.0 * np.pi * i / 3.0) @ vertex
+        for vertex in base for i in range(3)
+    ])
+    return vertices, _band_faces()
+
+
+mobius_band_legacy = mobius_band
 
 
 def _angle_sums(vertices, faces):
@@ -66,14 +93,52 @@ def _angle_sums(vertices, faces):
 
 
 @lru_cache(maxsize=None)
-def solve_band(defect, epsilon=0.01):
-    """Solve delta_B=delta_C=defect and check the paper's immersion domain.
+def solve_band_current(defect, h=None):
+    """Solve delta_B = delta_C = defect in the current Appendix A domain |q| < min{p, 5}."""
+    defect = float(defect)
+    if abs(defect) > 2.0 * np.pi / 9.0 + 1e-12:
+        raise ValueError("The proved band family has |defect| <= 2*pi/9")
 
-    Epsilon is fixed rather than rounded away after solving.  The default
-    0.01 is small enough for the selected representatives while retaining
-    a visible separation in double-precision geometry.  Failure to attain
-    the requested accuracy raises instead of silently emitting a model.
-    """
+    def solve_for_h(h_val):
+        theta = np.pi / 6.0 - defect / 2.0
+        tau = SQRT3 * np.tan(theta)
+        p, q = 0.5 * (11.0 + 5.0 * tau), 0.5 * (1.0 + 3.0 * tau)
+        steps = max(1, int(np.ceil(h_val / 0.05)))
+        for step_idx in range(1, steps + 1):
+            hk = h_val * step_idx / steps
+
+            def residual(params):
+                verts, fcs = mobius_band_current(params[0], params[1], hk)
+                defects = 2.0 * np.pi - _angle_sums(verts, fcs)
+                return defects[[3, 6]] - defect
+
+            sol = root(residual, [p, q], tol=1e-14)
+            p, q = float(sol.x[0]), float(sol.x[1])
+        return p, q
+
+    candidates = [float(h)] if h is not None else [0.45, 0.35, 0.25, 0.15, 0.08, 0.04]
+    if any(val <= 0 for val in candidates):
+        raise ValueError("A positive h is required for an immersion")
+
+    for h_val in candidates:
+        p, q = solve_for_h(h_val)
+        if not (abs(q) < min(p, 5.0 if h is not None else 4.9)):
+            continue
+        vertices, faces = mobius_band_current(p, q, h_val)
+        sums = _angle_sums(vertices, faces)
+        errors = np.r_[2.0 * np.pi - sums[3:] - defect,
+                       np.pi - sums[:3] + 2.0 * defect]
+        if np.max(np.abs(errors)) <= 2e-10:
+            return p, q, h_val
+
+    raise RuntimeError(
+        f"Current Appendix A solution could not be certified inside |q| < min(p, 5) for defect={defect}"
+    )
+
+
+@lru_cache(maxsize=None)
+def solve_band(defect, epsilon=0.01):
+    """Solve delta_B = delta_C = defect in the alternative domain of M_alt(b, z, epsilon)."""
     defect, epsilon = float(defect), float(epsilon)
     if abs(defect) > 2.0 * np.pi / 9.0 + 1e-12:
         raise ValueError("The proved band family has |defect| <= 2*pi/9")
@@ -102,7 +167,6 @@ def solve_band(defect, epsilon=0.01):
         raise RuntimeError(f"Cannot certify numerical band parameters: {best}")
     vertices, faces = mobius_band(b, z, epsilon)
     sums = _angle_sums(vertices, faces)
-    # The boundary turning is forced by Gauss--Bonnet, but check it too.
     errors = np.r_[2 * np.pi - sums[3:] - defect,
                    np.pi - sums[:3] + 2 * defect]
     if np.max(np.abs(errors)) > 2e-10:
@@ -110,8 +174,20 @@ def solve_band(defect, epsilon=0.01):
     return float(b), float(z), epsilon
 
 
+solve_band_legacy = solve_band
+
+
+def _normalise_band_rim(band_vertices):
+    """Rotate and scale a band in z >= 0 so A_0 = (1, 0, 0) and the rim has radius 1."""
+    a0 = band_vertices[0]
+    radius = float(np.hypot(a0[0], a0[1]))
+    phi0 = float(np.arctan2(a0[1], a0[0]))
+    rot = _rotation(-phi0)
+    return (band_vertices @ rot.T) / radius
+
+
 def convex_core(genus):
-    """Punctured S_g from lem:uniform-core, with equilateral holes of side 2."""
+    """Punctured S_g from Lemma 4.4 (lem:uniform-core), with equilateral holes of side 2."""
     if isinstance(genus, bool) or int(genus) != genus or genus < 3:
         raise ValueError("The convex core requires an integer genus >= 3")
     genus = int(genus)
@@ -136,6 +212,7 @@ def convex_core(genus):
 
 def _attach_bands(vertices, faces, holes, band_vertices, band_faces):
     """Reuse seam indices exactly; put every band on the core's outer side."""
+    band_unit = _normalise_band_rim(band_vertices)
     center = vertices.mean(axis=0)
     result_vertices = list(vertices)
     result_faces = [list(face) for face in faces]
@@ -143,15 +220,15 @@ def _attach_bands(vertices, faces, holes, band_vertices, band_faces):
         triangle = vertices[hole]
         midpoint = triangle.mean(axis=0)
         u = triangle[0] - midpoint
-        w = (triangle[1] - triangle[2]) / np.sqrt(3.0)
+        w = (triangle[1] - triangle[2]) / SQRT3
         scale = np.linalg.norm(u)
         normal = np.cross(u, w)
         normal /= np.linalg.norm(normal)
         if normal @ (midpoint - center) < 0:
             normal = -normal
-        mapped = (midpoint + band_vertices[:, 0, None] * u
-                  + band_vertices[:, 1, None] * w
-                  + band_vertices[:, 2, None] * (scale * normal))
+        mapped = (midpoint + band_unit[:, 0, None] * u
+                  + band_unit[:, 1, None] * w
+                  + band_unit[:, 2, None] * (scale * normal))
         if not np.allclose(mapped[:3], triangle, rtol=0.0, atol=2e-12):
             raise RuntimeError("Band boundary does not match the core hole")
         if not np.all((mapped[3:] - midpoint) @ normal > 0):
@@ -162,15 +239,33 @@ def _attach_bands(vertices, faces, holes, band_vertices, band_faces):
     return np.array(result_vertices), result_faces
 
 
-def build_immersed(genus, epsilon=0.01):
-    """Build N_g: projective plane, Klein bottle, or S_g with g Mobius bands."""
+def build_immersed(genus, epsilon=0.01, band_model="current", h=None):
+    """Build N_g: projective plane, Klein bottle, or S_g with g Möbius bands.
+
+    ``band_model`` selects either ``"current"`` (current Appendix A M(p, q, h))
+    or ``"legacy"`` (previous alternative parameterisation M_alt(b, z, epsilon)).
+    """
     if isinstance(genus, bool) or int(genus) != genus or genus < 1:
         raise ValueError("Non-orientable genus must be a positive integer")
+    if band_model not in ("current", "legacy"):
+        raise ValueError("band_model must be 'current' or 'legacy'")
     genus = int(genus)
     count = 9 if genus == 1 else 15 if genus == 2 else 9 * genus
     defect = 2.0 * np.pi * (2 - genus) / count
-    b, z, epsilon = solve_band(defect, epsilon)
-    band_vertices, band_faces = mobius_band(b, z, epsilon)
+
+    if band_model == "current":
+        p, q, h_val = solve_band_current(defect, h=h)
+        band_vertices, band_faces = mobius_band_current(p, q, h_val)
+        params = {"band_model": "current", "p": p, "q": q, "h": h_val}
+        source = ("sections/band-realisation.tex (Appendix A: M(p, q, h)); "
+                  "sections/immersion.tex (Corollary 4.3, Lemma 4.4, Theorem 4.5)")
+    else:
+        b, z, epsilon = solve_band(defect, epsilon)
+        band_vertices, band_faces = mobius_band(b, z, epsilon)
+        params = {"b": b, "z": z, "epsilon": epsilon, "k": 1.0 / (b + 1.0)}
+        source = ("Earlier alternative band M_alt(b, z, epsilon); "
+                  "sections/immersion.tex (Corollary 4.3, Lemma 4.4, Theorem 4.5)")
+
     if genus == 1:
         vertices = band_vertices
         faces = band_faces + [[0, 1, 2]]
@@ -186,6 +281,7 @@ def build_immersed(genus, epsilon=0.01):
         vertices, faces = _attach_bands(core_vertices, core_faces, holes, band_vertices, band_faces)
         construction = "Non-orientable surface N_g: convex core S_g with g immersed Mobius bands"
         label = "mobius_bands"
+
     error = float(np.max(np.abs(2.0 * np.pi - _angle_sums(vertices, faces) - defect)))
     if len(vertices) != count or error > 2e-10:
         raise RuntimeError(f"Closed immersion fails its count or defect check: {error}")
@@ -198,11 +294,11 @@ def build_immersed(genus, epsilon=0.01):
         "expected_vertices": count,
         "expected_defect": defect,
         "construction": construction,
-        "source": "sections/immersion.tex: eq:imm-coordinates, eq:imm-faces, lem:uniform-core, thm:nonorientable",
-        "parameters": {"b": b, "z": z, "epsilon": epsilon, "k": 1.0 / (b + 1.0)},
+        "source": source,
+        "parameters": params,
     }
 
 
-def build_models():
+def build_models(band_model="current"):
     """Representative closed immersions; build_immersed supports any genus."""
-    return [build_immersed(genus) for genus in range(1, 7)]
+    return [build_immersed(genus, band_model=band_model) for genus in range(1, 7)]

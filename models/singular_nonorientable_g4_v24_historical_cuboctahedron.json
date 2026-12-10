@@ -317,7 +317,7 @@
   "expected_vertices": 24,
   "expected_defect": -0.5235987755982988,
   "construction": "Historical regular cuboctahedron with four projective-plane bands",
-  "source": "Earlier manuscript genus-four assembly; band R from Appendix B.1",
+  "source": "Earlier manuscript genus-four assembly with the singular band R",
   "parameters": {
     "r": 0.34108137740210887,
     "h": 0.7261309282839392,

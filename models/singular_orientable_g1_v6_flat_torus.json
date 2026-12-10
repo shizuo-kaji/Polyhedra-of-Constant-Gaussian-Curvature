@@ -87,7 +87,7 @@
   "expected_vertices": 6,
   "expected_defect": 0.0,
   "construction": "Six-vertex singular flat torus",
-  "source": "Appendix B.2, A flat torus with six vertices",
+  "source": "Appendix C, six-vertex flat torus",
   "parameters": {},
   "representation": "Original paper polygon presentation; zero-based face indices; paper coordinate units"
 }

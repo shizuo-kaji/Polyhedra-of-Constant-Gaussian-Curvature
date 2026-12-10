@@ -77,7 +77,7 @@
   "expected_vertices": 6,
   "expected_defect": 1.0471975511965976,
   "construction": "Tetrahemihexahedron R(1,sqrt(2))",
-  "source": "Appendix B.1, The projective plane and Klein bottle",
+  "source": "Appendix C, projective plane and Klein bottle",
   "parameters": {
     "r": 1.0,
     "h": 1.4142135623730951

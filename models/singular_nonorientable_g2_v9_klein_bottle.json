@@ -120,7 +120,7 @@
   "expected_vertices": 9,
   "expected_defect": 0.0,
   "construction": "Doubled flat band R^circ(1/2,h)",
-  "source": "Appendix B.1, The projective plane and Klein bottle",
+  "source": "Appendix C, projective plane and Klein bottle",
   "parameters": {
     "r": 0.5,
     "h": 1.4314461588465903

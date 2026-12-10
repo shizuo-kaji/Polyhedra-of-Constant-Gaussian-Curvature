@@ -1,4 +1,4 @@
-"""Singular polygonal surfaces from Appendix B and the supplement.
+"""Singular polygonal surfaces from Appendix C and the companion repository.
 
 Coordinates use the manuscript's scale. These are closed *abstract* surfaces;
 their maps into R^3 may have self-intersections and singular vertex stars.
@@ -38,7 +38,7 @@ def model(name, vertices, faces, genus, construction, source,
 
 
 def projective_block(r, h):
-    """R(r,h), including its triangular cap, with the paper's face cycles."""
+    """R(r,h) with its triangular cap and cyclically ordered faces."""
     vertices = np.array([[1, 0, 0], [-.5, SQRT3 / 2, 0],
                          [-.5, -SQRT3 / 2, 0], [-r, 0, h],
                          [r / 2, -SQRT3 * r / 2, h],
@@ -50,7 +50,7 @@ def tetrahemihexahedron():
     vertices, faces = projective_block(1, np.sqrt(2))
     return model("singular_nonorientable_g1_v6_tetrahemihexahedron",
                  vertices, faces, 1, "Tetrahemihexahedron R(1,sqrt(2))",
-                 "Appendix B.1, The projective plane and Klein bottle",
+                 "Appendix C, projective plane and Klein bottle",
                  parameters={"r": 1.0, "h": float(np.sqrt(2))})
 
 
@@ -63,7 +63,7 @@ def klein_bottle():
                         for face in faces[1:]]
     return model("singular_nonorientable_g2_v9_klein_bottle",
                  vertices, faces, 2, "Doubled flat band R^circ(1/2,h)",
-                 "Appendix B.1, The projective plane and Klein bottle",
+                 "Appendix C, projective plane and Klein bottle",
                  parameters={"r": .5, "h": float(h)})
 
 
@@ -75,7 +75,7 @@ def singular_torus():
                           "126", "234", "135")]
     return model("singular_orientable_g1_v6_flat_torus", vertices, faces, 1,
                  "Six-vertex singular flat torus",
-                 "Appendix B.2, A flat torus with six vertices",
+                 "Appendix C, six-vertex flat torus",
                  orientable=True)
 
 
@@ -134,13 +134,13 @@ def core_and_bands(g):
     vertices, faces = attach_bands(vertices, faces, cuts, r, h)
     return model(f"singular_nonorientable_g{g}_v{6*g}_uniform_core",
                  vertices, faces, g, "Uniform core S_g and g projective-plane bands",
-                 "Appendix B.3, Higher genus and vertex counts (6g construction)",
+                 "Companion repository, uniform core and bands",
                  parameters={"g": g, "r": float(r), "h": float(h)})
 
 
 def antiprism_and_bands(g):
-    if g not in (3, 5, 7, 9, 11):
-        raise ValueError("The paper's antiprism construction uses g=3,5,7,9,11")
+    if g not in range(3, 12):
+        raise ValueError("The antiprism construction requires an integer genus from 3 to 11")
     a, x = 2 * PI * (g - 2) / (5 * g), PI / g
     rho = SQRT3 / (2 * np.tan(x))
     q = SQRT3 * np.sin(a / 4) / np.sin(x)
@@ -159,7 +159,7 @@ def antiprism_and_bands(g):
     vertices, faces = attach_bands(vertices, faces, cuts, r, 1)
     return model(f"singular_nonorientable_g{g}_v{5*g}_antiprism",
                  vertices, faces, g, "Antiprism core and g projective-plane bands",
-                 "Appendix B.3 and Supplement, Odd-genus singular models",
+                 "Companion repository, antiprism core and bands",
                  parameters={"g": g, "r": float(r), "h": 1.0,
                              "a": float(a), "core_height": float(h2)})
 
@@ -192,7 +192,7 @@ def cubohemioctahedron():
         faces.append(face_cycle(vertices, indices, normal))
     return model("singular_nonorientable_g4_v12_cubohemioctahedron",
                  vertices, faces, 4, "Cubohemioctahedron",
-                 "Appendix B.3, Higher genus and vertex counts")
+                 "Companion repository, uniform polyhedra")
 
 
 def historical_cuboctahedron_and_bands():
@@ -225,7 +225,7 @@ def historical_cuboctahedron_and_bands():
     result = model("singular_nonorientable_g4_v24_historical_cuboctahedron",
                    vertices, faces, 4,
                    "Historical regular cuboctahedron with four projective-plane bands",
-                   "Earlier manuscript genus-four assembly; band R from Appendix B.1",
+                   "Earlier manuscript genus-four assembly with the singular band R",
                    parameters={"r": float(r), "h": float(h),
                                "core": "regular cuboctahedron"})
     result["historical"] = True
@@ -248,7 +248,7 @@ def small_rhombihexahedron():
             faces.append(face_cycle(vertices, indices, np.eye(3)[dim]))
     return model("singular_nonorientable_g8_v24_small_rhombihexahedron",
                  vertices, faces, 8, "Small rhombihexahedron",
-                 "Appendix B.3, Higher genus and vertex counts")
+                 "Companion repository, uniform polyhedra")
 
 
 def small_dodecahemidodecahedron():
@@ -270,13 +270,13 @@ def small_dodecahemidodecahedron():
             seen.add(key)
     return model("singular_nonorientable_g14_v30_small_dodecahemidodecahedron",
                  vertices, faces, 14, "Small dodecahemidodecahedron",
-                 "Appendix B.3, Higher genus and vertex counts")
+                 "Companion repository, uniform polyhedra")
 
 
 def drill_opposite_squares(base, sides, radius=.18):
     """Insert a regular prism through opposite square faces, without new
     subdivision vertices. Four simple planar polygons surround each opening.
-    Its interior may cross other sheets, as allowed in Appendix B.3.
+    Its interior may cross other sheets of the singular model.
     """
     vertices = base["vertices"]
     faces = base["faces"]
@@ -323,7 +323,7 @@ def drill_opposite_squares(base, sides, radius=.18):
              "small_rhombihexahedron_square_drilling"))
     return model(name, result_vertices, result_faces, genus,
                  base["construction"] + f" with one {sides}-gonal tunnel",
-                 "Appendix B.3 (singular drilling), using Appendix A.2",
+                 "Companion repository, drilling uniform polyhedra",
                  parameters={"tunnel_sides": sides, "tunnel_radius": radius,
                              "base_model": base["name"]})
 

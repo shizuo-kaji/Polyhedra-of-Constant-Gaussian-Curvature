@@ -124,11 +124,13 @@ def main(argv=None):
     parser.add_argument("--size-mm",type=float,default=80.0,help="Maximum source dimension for print copies")
     parser.add_argument("--thickness-mm",type=float,default=2.4,help="Full shell thickness of intersecting surfaces")
     parser.add_argument("--pitch-mm",type=float,default=.8,help="Grid spacing for thickened print aids")
+    parser.add_argument("--band-model", choices=("current", "legacy"), default="current",
+                        help="Möbius band parameterisation for immersed models: current Appendix A M(p,q,h) or legacy M_alt(b,z,eps)")
     parser.add_argument("--preview",action="store_true",help="Render images/model_overview.png")
     args=parser.parse_args(argv)
     if args.size_mm<=0 or not np.isfinite(args.size_mm):
         parser.error("--size-mm must be finite and positive")
-    models=embedded_models()+immersed_models()+singular_models()
+    models=embedded_models()+immersed_models(band_model=args.band_model)+singular_models()
     if args.model:
         models=[m for m in models if any(fnmatchcase(m["name"],p) for p in args.model)]
     if not models:

@@ -315,7 +315,7 @@
   "expected_vertices": 30,
   "expected_defect": -2.5132741228718345,
   "construction": "Small dodecahemidodecahedron",
-  "source": "Appendix B.3, Higher genus and vertex counts",
+  "source": "Companion repository, uniform polyhedra",
   "parameters": {},
   "representation": "Original paper polygon presentation; zero-based face indices; paper coordinate units"
 }

@@ -301,7 +301,7 @@
   "expected_vertices": 24,
   "expected_defect": -0.5235987755982988,
   "construction": "Uniform core S_g and g projective-plane bands",
-  "source": "Appendix B.3, Higher genus and vertex counts (6g construction)",
+  "source": "Companion repository, uniform core and bands",
   "parameters": {
     "g": 4,
     "r": 0.34108137740210887,

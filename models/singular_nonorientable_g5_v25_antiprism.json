@@ -338,7 +338,7 @@
   "expected_vertices": 25,
   "expected_defect": -0.7539822368615503,
   "construction": "Antiprism core and g projective-plane bands",
-  "source": "Appendix B.3 and Supplement, Odd-genus singular models",
+  "source": "Companion repository, antiprism core and bands",
   "parameters": {
     "g": 5,
     "r": 0.22358162064867898,

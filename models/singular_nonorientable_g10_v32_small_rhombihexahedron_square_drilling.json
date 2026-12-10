@@ -361,7 +361,7 @@
   "expected_vertices": 32,
   "expected_defect": -1.5707963267948966,
   "construction": "Small rhombihexahedron with one 4-gonal tunnel",
-  "source": "Appendix B.3 (singular drilling), using Appendix A.2",
+  "source": "Companion repository, drilling uniform polyhedra",
   "parameters": {
     "tunnel_sides": 4,
     "tunnel_radius": 0.18,

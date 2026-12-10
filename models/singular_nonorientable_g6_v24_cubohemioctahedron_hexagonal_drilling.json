@@ -273,7 +273,7 @@
   "expected_vertices": 24,
   "expected_defect": -1.0471975511965976,
   "construction": "Cubohemioctahedron with one 6-gonal tunnel",
-  "source": "Appendix B.3 (singular drilling), using Appendix A.2",
+  "source": "Companion repository, drilling uniform polyhedra",
   "parameters": {
     "tunnel_sides": 6,
     "tunnel_radius": 0.18,

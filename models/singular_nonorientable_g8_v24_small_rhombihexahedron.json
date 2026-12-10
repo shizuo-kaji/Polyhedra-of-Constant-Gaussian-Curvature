@@ -261,7 +261,7 @@
   "expected_vertices": 24,
   "expected_defect": -1.5707963267948966,
   "construction": "Small rhombihexahedron",
-  "source": "Appendix B.3, Higher genus and vertex counts",
+  "source": "Companion repository, uniform polyhedra",
   "parameters": {},
   "representation": "Original paper polygon presentation; zero-based face indices; paper coordinate units"
 }

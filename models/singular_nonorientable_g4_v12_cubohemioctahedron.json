@@ -137,7 +137,7 @@
   "expected_vertices": 12,
   "expected_defect": -1.0471975511965976,
   "construction": "Cubohemioctahedron",
-  "source": "Appendix B.3, Higher genus and vertex counts",
+  "source": "Companion repository, uniform polyhedra",
   "parameters": {},
   "representation": "Original paper polygon presentation; zero-based face indices; paper coordinate units"
 }

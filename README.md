@@ -2,6 +2,9 @@
 
 3D models accompanying [Polyhedra of Constant Gaussian Curvature](https://arxiv.org/abs/2512.19106), by Soto Hisakawa, Shizuo Kaji, and Ryo Kawai.
 
+[Try the model explorer](https://shizuo-kaji.github.io/Polyhedra-of-Constant-Gaussian-Curvature/).
+
+
 Whilst any closed smooth surface embedded in $\R^3$ with constant Gaussian curvature must be a sphere, the discrete setting exhibits far greater flexibility. This work demonstrates that any closed surface,
 whether orientable or non-orientable and of arbitrary genus,
 can be realised in $\R^3$ as a (possibly self-intersecting) polyhedral surface in which every vertex has the same angular defect, which is a discrete analogue of Gaussian curvature for which the Gauss--Bonnet theorem holds. Specifically, we prove that every connected closed surface admits a polyhedral immersion with equal angular defects, and every orientable surface admits an embedding.
@@ -10,8 +13,7 @@ can be realised in $\R^3$ as a (possibly self-intersecting) polyhedral surface i
 
 ![Representative models](images/model_overview.png)
 
-The [model explorer on GitHub Pages](https://shizuo-kaji.github.io/Polyhedra-of-Constant-Gaussian-Curvature/) displays the surfaces and their constructions. Select a surface to measure its edges and face angles, or enter orientability, genus and vertex count to look up a construction. For example, the [17-vertex orientable genus-two target](https://shizuo-kaji.github.io/Polyhedra-of-Constant-Gaussian-Curvature/#target?o=1&g=2&v=17) leads from a square prism through the two-window construction to the extra waist vertex. For offline use, download or clone the repository and open [the local viewer](docs/index.html).
-
+The [model explorer on GitHub Pages](https://shizuo-kaji.github.io/Polyhedra-of-Constant-Gaussian-Curvature/) presents a **Paper guide** matching the current manuscript (Theorems 1.1–1.3, Table 1 pieces and interactive Table 2 vertex bounds), step-by-step 3D constructions with live vertex-star defect/turning inspection, a full model collection, and a **Find a CCP** planner with live 2D geometric diagrams. For Möbius-band constructions and the planner, both the current manuscript's implementation ($M(p,q,h)$, corner replacement, stacked frusta) and the previous implementation ($M_{\mathrm{alt}}(b,z,\varepsilon)$, short-chord chains, apex truncations) can be selected directly in the interface. For example, the [25-vertex orientable genus-three target](https://shizuo-kaji.github.io/Polyhedra-of-Constant-Gaussian-Curvature/#target?o=1&g=3&v=25) shows Figure 4(c) in 2D and 3D, and the [17-vertex orientable genus-two target](https://shizuo-kaji.github.io/Polyhedra-of-Constant-Gaussian-Curvature/#target?o=1&g=2&v=17) leads through the odd window $W^*$. For offline use, download or clone the repository and open [the local viewer](docs/index.html).
 
 ## Files and names
 
@@ -21,6 +23,8 @@ The [model explorer on GitHub Pages](https://shizuo-kaji.github.io/Polyhedra-of-
 | [`3dprint/`](3dprint/) | Closed solid STL files in millimetres, with individual generation/validation reports |
 | [`models/`](models/) | Original coordinates, incidences and parameters in JSON, and validation results |
 | [`scripts/`](scripts/) | Python construction, triangulation, printing, preview, and verification scripts |
+| [`scripts/figures/`](scripts/figures/) | Scripts generating and checking the ten vector PDF figure panels of the manuscript (plus submission bundler) |
+| [`docs/`](docs/) | Interactive web explorer (`index.html`, `viewer/`) |
 | [`geogebra/`](geogebra/) | Existing GeoGebra files, retained without regeneration |
 
 Names have the form
@@ -33,7 +37,7 @@ These terms follow the revised paper: **embedded** surfaces have no self-interse
 
 ## Included constructions
 
-| Family | Included genera | Paper vertex count |
+| Family | Included genera | Vertex count |
 |---|---|---|
 | Regular tetrahedron; embedded flat torus | 0; 1 | 4; 9 |
 | Prism with windows | 2–8 | 8g |
@@ -50,22 +54,25 @@ These terms follow the revised paper: **embedded** surfaces have no self-interse
 | Small dodecahemidodecahedron | 14 | 30 |
 | Historical cube; historical cuboctahedron with four bands | orientable 2; non-orientable 4 | 24; 24 |
 
-See the [source models](models/) for coordinates and source references and the [STL files](stl/) for individual surfaces. The repository contains a finite selection of the genera covered by the constructions.
+See the [source models](models/) for coordinates and source references and the [STL files](stl/) for individual surfaces. The [model explorer](docs/index.html) includes the three singular surfaces illustrated in Appendix C together with higher-genus singular examples in the companion collection. Select a surface from the Singular group in the model collection.
 
-## Verification of the vertex bounds
+## Verification of the vertex bounds and manuscript figures
+
+The verification scripts below check additional constructions for non-orientable surfaces attaining the entries marked $\dagger$ in Table 2 of §5, together with symbolic and interval checks for both the current Appendix A band $M(p,q,h)$ and the earlier alternative band $M_{\mathrm{alt}}(b,z,\varepsilon)$.
 
 From the repository root, run
 
 ```sh
-python -m pip install numpy mpmath
-python scripts/check_vertex_bound_seams.py
+python -m pip install numpy scipy mpmath sympy
+python scripts/check_vertex_bound_seams.py        # --band current|legacy|both
 python scripts/verify_octahedral_immersions.py
+python scripts/verify_mobius_links.py             # --band current|legacy|both
 ```
 
-- [Window, band and tunnel checks](scripts/check_vertex_bound_seams.py) reconstruct the triangular bases for genera 3 and 4 and the tunnel openings for genera 6 and 8. For genus 4, outward-rounded intervals bound the two defect functions on the four sides of a parameter rectangle for every perturbation from 0 to 0.00001. The signs give a simultaneous zero by the Poincaré–Miranda theorem. The script also checks that the two bands lie on opposite sides of their symmetry plane away from the common edge.
-- [Octahedral immersions](scripts/verify_octahedral_immersions.py) generate the 24 vertices and all faces from the orbit representatives in the paper. The script checks connectedness, non-orientability, incidences and simplicity of the vertex links using integer arithmetic. It gives 132 edges and 86 faces in genus 24, and 120 edges and 80 faces in genus 18.
-
-For the Möbius band used in these constructions, [the symbolic link check](scripts/verify_mobius_links.py) verifies local injectivity over the full parameter range in Appendix A. After a rational change of variables with positive parameters, the signs follow from the coefficients of polynomials. To reproduce the check, install SymPy and run `python scripts/verify_mobius_links.py`.
+- [Window, band and tunnel checks](scripts/check_vertex_bound_seams.py) reconstruct the triangular bases for genera 3 and 4 and the oblique tunnel openings for genera 6 and 8. For genus 3 ($d = -2\pi/17$), interval arithmetic certifies the current Appendix A band $M(p,q,h)$ inside $|q|<\min\{p,5\}$ (as well as the alternative band $M_{\mathrm{alt}}$ under `--band legacy`). For genus 4 ($d = -\pi/6$), outward-rounded intervals certify the alternative band $M_{\mathrm{alt}}(b,z,\varepsilon)$ over $0 \le \varepsilon \le 10^{-5}$ and strict separation of the two reflected bands across their symmetry plane $H$.
+- [Octahedral immersions](scripts/verify_octahedral_immersions.py) generate the 24 vertices and all faces from the face representatives defined in the script. The script checks connectedness, non-orientability, incidences and simplicity of the vertex links using integer arithmetic. It gives 132 edges and 86 faces in genus 24, and 120 edges and 80 faces in genus 18.
+- [Symbolic link check](scripts/verify_mobius_links.py) verifies local injectivity over the full parameter domains of both the current Appendix A band $M(p,q,h)$ (`--band current`, Lemma A.1: $h>0$, $|q|<\min\{p,5\}$) and the earlier alternative band $M_{\mathrm{alt}}(b,z,\varepsilon)$ (`--band legacy`) using exact rational polynomials in SymPy.
+- [Manuscript figure scripts](scripts/figures/README.md) regenerate and check the ten vector PDF panels in Figures 2, 8, 9 and 10 (including planarity, constant defects and isometric nonoverlapping developments): `python scripts/figures/regenerate_figures.py`.
 
 The [central-handle face data](models/central-handle-face-data.md) give the edge lengths and interior angles in cyclic order for each nonrectangular face in the central-handle models.
 
@@ -81,8 +88,8 @@ An intersecting or non-orientable mathematical surface is not the boundary of an
 
 ```sh
 python -m pip install -r scripts/requirements.txt
-python scripts/generate_models.py --printable --preview
-python scripts/generate_models.py --check --printable
+python scripts/generate_models.py --printable --preview               # uses current Appendix A M(p,q,h)
+python scripts/generate_models.py --band-model legacy --output build  # previous M_alt(b,z,eps) models
 python scripts/test_models.py
 python scripts/check_embedded_intersections.py --output models/embedded_intersections.json
 ```

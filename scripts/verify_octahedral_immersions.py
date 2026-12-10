@@ -1,4 +1,4 @@
-"""Verify the two octahedral immersions in the paper's section on vertex bounds.
+"""Verify the companion octahedral immersions of genera 18 and 24.
 
 Run from the repository root with python scripts/verify_octahedral_immersions.py.
 The only inputs are the common vertex orbit and the cyclic face representatives.
