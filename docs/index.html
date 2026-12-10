@@ -14,88 +14,239 @@
   <script defer src="viewer/app.js"></script>
 </head>
 <body>
-<header>
-  <div class="mast frame"><a href="#general" class="brand">Polyhedra of Constant Gaussian Curvature</a>
-  <nav aria-label="Resources"><a href="https://github.com/shizuo-kaji/Polyhedra-of-Constant-Gaussian-Curvature#verification-of-the-vertex-bounds">Verification scripts <span aria-hidden="true">↗</span></a></nav></div>
+<!-- Icon sprite: one icon per viewer mode, reused on every button that opens that mode. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-guide" viewBox="0 0 16 16"><path d="M1.5 3.2h4.3A2.2 2.2 0 0 1 8 5.4v8.1a1.6 1.6 0 0 0-1.6-1.6H1.5zM14.5 3.2h-4.3A2.2 2.2 0 0 0 8 5.4v8.1a1.6 1.6 0 0 1 1.6-1.6h4.9z"/></symbol>
+  <symbol id="i-steps" viewBox="0 0 16 16"><path d="M1.5 14h4v-4h4V6h4V2"/><path d="M11 2h2.5v2.5"/></symbol>
+  <symbol id="i-model" viewBox="0 0 16 16"><path d="M8 1.6l5.8 3.2v6.4L8 14.4l-5.8-3.2V4.8zM2.2 4.8L8 8l5.8-3.2M8 8v6.4"/></symbol>
+  <symbol id="i-find" viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2L14.5 14.5"/></symbol>
+</svg>
+
+<header class="site-header">
+  <div class="mast frame">
+    <a href="#guide" class="brand">Polyhedra of Constant Gaussian&nbsp;Curvature</a>
+    <nav class="mode-switch" aria-label="Viewer mode">
+      <button type="button" id="guide-btn" aria-pressed="true"><svg class="icon"><use href="#i-guide"/></svg><span>Guide</span></button>
+      <button type="button" id="construction" aria-pressed="false"><svg class="icon"><use href="#i-steps"/></svg><span>Constructions</span></button>
+      <button type="button" id="general" aria-pressed="false"><svg class="icon"><use href="#i-model"/></svg><span>Models</span></button>
+      <button type="button" id="find-target" aria-pressed="false"><svg class="icon"><use href="#i-find"/></svg><span>Find a CCP</span></button>
+    </nav>
+    <a class="repo-link" href="https://github.com/shizuo-kaji/Polyhedra-of-Constant-Gaussian-Curvature#verification-of-the-vertex-bounds-and-manuscript-figures">Repository <span aria-hidden="true">↗</span></a>
+  </div>
 </header>
-<main class="frame">
-  <div class="heading"><div class="mode-switch" role="group" aria-label="Viewer mode">
-    <button type="button" id="general" aria-pressed="true">Explore models</button>
-    <button type="button" id="construction" aria-pressed="false">Follow construction</button>
-    <button type="button" id="find-target" aria-pressed="false">Find a CCP</button>
-  </div></div>
-  <section id="planner" hidden aria-labelledby="target-heading">
-   <div class="target-heading"><h1 id="target-heading">Find a CCP</h1>
-    <p>Choosing a surface selects the smallest vertex count with a construction in this viewer. You can also enter a vertex count. Orientable targets use embeddings and non-orientable targets use immersions.</p>
-   </div>
-   <div class="target-layout">
-    <section class="target-inputs" aria-labelledby="parameters-heading">
-     <h2 id="parameters-heading">Target surface</h2>
-     <label for="target-orientation">Orientability</label>
-     <select id="target-orientation"><option value="orientable">Orientable</option><option value="nonorientable">Non-orientable</option></select>
-     <div class="target-numbers">
-      <div><label for="target-genus">Genus <i>g</i></label><input id="target-genus" type="number" inputmode="numeric" min="0" step="1" value="2" required></div>
-      <div><label for="target-vertices">Vertices |<i>V</i>|</label><input id="target-vertices" type="number" inputmode="numeric" min="1" step="1" required></div>
-     </div>
-     <p class="target-description" id="genus-meaning"></p>
-     <div id="target-suggestions" aria-label="Other vertex counts with constructions"></div>
-    </section>
-    <section class="target-output" id="target-result" aria-live="polite" aria-atomic="true">
-     <p class="eyebrow" id="target-status"></p><h2 id="recipe-title"></h2>
-     <dl class="target-invariants" id="target-invariants">
-      <div><dt>Euler characteristic χ</dt><dd id="target-chi"></dd></div>
-      <div><dt>Required vertex defect δ</dt><dd id="target-defect"></dd></div>
-     </dl>
-     <p id="target-message" hidden></p>
-     <ol id="target-steps"></ol>
-     <p id="target-reference" class="sub"></p>
-     <div id="target-actions"></div>
-    </section>
-   </div>
-  </section>
-  <section class="workbench" id="workbench" aria-labelledby="title">
-   <div class="toolbar">
-    <div><p class="eyebrow" id="category">Model collection</p><h1 id="title">Model explorer</h1></div>
-    <div class="chooser"><label for="model" id="choose-label">Model</label>
-      <select id="model"></select><select id="route" aria-label="Construction" hidden></select>
+
+<main>
+  <!-- ============ Guide ============ -->
+  <section id="guide" class="frame" aria-labelledby="guide-heading">
+    <div class="guide-hero">
+      <div>
+        <p class="eyebrow">Companion to the manuscript · Hisakawa, Kaji &amp; Kawai</p>
+        <h1 id="guide-heading">How the constructions work</h1>
+        <p class="guide-lead">A smooth closed surface of constant Gaussian curvature in ℝ³ must be a round sphere. In contrast, every connected closed surface admits a polyhedral immersion with equal angle defects at all vertices, and an embedding when orientable. Every construction in the paper combines <strong>six symmetric pieces</strong> (Table 1) using <strong>boundary-turning Gauss–Bonnet calculus</strong> (§2.1) and <strong>planar corner replacement</strong> (§2.2).</p>
+        <ul class="tour" aria-label="What each mode does">
+          <li><button type="button" data-goto="construction"><svg class="icon"><use href="#i-steps"/></svg>Constructions</button> step through a proof in 3D and check every defect</li>
+          <li><button type="button" data-goto="general"><svg class="icon"><use href="#i-model"/></svg>Models</button> browse all coordinate models and measure them</li>
+          <li><button type="button" data-goto="target"><svg class="icon"><use href="#i-find"/></svg>Find a CCP</button> get a recipe for any genus and vertex count</li>
+        </ul>
+      </div>
+      <div class="theorem-pills" aria-label="Main theorems">
+        <div class="theorem-pill">
+          <span class="pill-tag">Theorem 1.1</span>
+          <strong>Existence in every genus</strong>
+          <span>Embedded for every orientable surface; immersed for every non-orientable surface.</span>
+        </div>
+        <div class="theorem-pill">
+          <span class="pill-tag">Theorem 1.2</span>
+          <strong>Vertex-count spectra</strong>
+          <span>All v ≥ 8g (orientable, g ≥ 2; sphere v ≥ 4) and all v ≥ 36(g − 2) (non-orientable, g ≥ 3; ℝP² v ≥ 9).</span>
+        </div>
+        <div class="theorem-pill">
+          <span class="pill-tag">Theorem 1.3</span>
+          <strong>Linear upper bounds</strong>
+          <span>e<sub>g</sub> ≤ 6(g − 1) and i<sub>g</sub> ≤ 9g (g ≥ 3); i<sub>g</sub> ≤ 9(g − 2) for g ≥ 5.</span>
+        </div>
+      </div>
     </div>
-   </div>
-   <div class="layout">
-    <div class="stage">
-     <div class="viewport"><canvas id="mesh" tabindex="0" aria-label="Interactive polyhedral surface. Use arrow keys to rotate and plus or minus to zoom. Use the measurement selectors to select an edge or corner."></canvas>
-      <div id="render-error" role="alert" hidden></div>
-      <div class="tools" role="group" aria-label="Camera"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="reset" aria-label="Reset view" title="Reset view">↺</button></div>
-      <label id="legend" hidden title="Show the rest of the surface as a wire outline"><input id="reveal" type="checkbox"> Isolate highlighted geometry</label>
-     </div>
-     <div class="stage-foot"><span>Drag to rotate · Scroll or pinch to zoom</span><span class="view-options"><label><input type="checkbox" id="wire" checked> Edges</label><label><input type="checkbox" id="annotate" checked> Measurement label</label></span></div>
-    </div>
-    <aside>
-     <section id="construction-card" hidden>
-      <div class="section-heading"><h2>Construction</h2><span class="step-count" id="step-count"></span></div>
-      <div id="steps" role="group" aria-label="Construction steps"></div>
-      <h3 id="step-title"></h3><p id="step-text"></p>
-      <div class="step-nav"><button id="step-prev">← Previous</button><button id="step-next">Next →</button></div>
-      <p id="reference"></p><div id="connections"></div>
-     </section>
-     <section class="topology" aria-labelledby="topology-heading">
-      <h2 id="topology-heading">Surface data</h2><p class="sub" id="surface-type"></p>
-      <dl class="metrics"><div><dt><i>g</i><span>Genus</span></dt><dd id="genus"></dd></div><div><dt><i>χ</i><span>Euler characteristic</span></dt><dd id="chi"></dd></div></dl>
-      <dl class="counts"><div><dt>Vertices</dt><dd id="vertices"></dd></div><div><dt>Edges</dt><dd id="edges"></dd></div><div><dt>Faces</dt><dd id="faces"></dd></div></dl>
-      <div class="defect-line"><span id="defect-label"></span><strong id="defect"></strong></div>
-     </section>
-     <section class="measure" aria-labelledby="measurement-heading">
-      <h2 id="measurement-heading">Measurements</h2>
-      <label class="sr-only" for="measure-kind">Quantity to measure</label>
-      <select id="measure-kind"><option value="edge">Edge length</option><option value="angle">Interior face angle</option></select>
-      <div id="edge-box"><label for="edge">Edge</label><select id="edge"></select></div>
-      <div id="angle-box" hidden><div class="pair"><div><label for="face">Face</label><select id="face"></select></div><div><label for="corner">Corner</label><select id="corner"></select></div></div></div>
-      <div class="reading"><output id="value"></output><span id="length-units">model units</span><select id="angle-unit" aria-label="Angle unit" hidden><option value="degrees">degrees</option><option value="radians">radians</option></select></div>
-      <p class="hint" id="measure-help">Select an edge on the surface or from the list.</p>
-     </section>
-    </aside>
-   </div>
+
+    <nav class="guide-toc" aria-label="On this page">
+      <button type="button" data-scroll="pieces-heading"><b>1</b> Building blocks</button>
+      <button type="button" data-scroll="roadmap-heading"><b>2</b> Proof roadmap</button>
+      <button type="button" data-scroll="bounds-heading"><b>3</b> Vertex bounds</button>
+    </nav>
+
+    <section class="guide-block" aria-labelledby="pieces-heading">
+      <div class="block-head">
+        <div>
+          <p class="eyebrow">§2.1 · Lemma 2.4, Equation 3, Table 1</p>
+          <h2 id="pieces-heading"><span class="num">1</span>The six building-block pieces</h2>
+        </div>
+        <div class="formula-banner" aria-label="Boundary Gauss–Bonnet and replacement formulas">
+          <span>Σ<sub>v</sub> k<sub>X</sub>(v) = 2πχ(X)</span>
+          <span>δ<sub>new</sub> − δ<sub>old</sub> = k<sub>Y</sub> − k<sub>D</sub></span>
+        </div>
+      </div>
+      <p class="block-intro">At an interior vertex, k<sub>X</sub>(v) = 2π − Θ<sub>X</sub>(v) is the angle defect; at a boundary vertex, k<sub>X</sub>(v) = π − Θ<sub>X</sub>(v) is the boundary turning. When two pieces meet along a seam, their turnings add. Symmetry and Lemma 2.4(i) fix the turning on each orbit without casework.</p>
+      <div class="table-scroll" id="pieces-grid"></div>
+    </section>
+
+    <section class="guide-block" aria-labelledby="roadmap-heading">
+      <p class="eyebrow">Sections 3–4 &amp; Appendices A–C</p>
+      <h2 id="roadmap-heading"><span class="num">2</span>Proof roadmap by section</h2>
+      <div class="roadmap-columns" id="roadmap-columns"></div>
+    </section>
+
+    <section class="guide-block" aria-labelledby="bounds-heading">
+      <p class="eyebrow">§5 · Proposition 5.2, Table 2</p>
+      <h2 id="bounds-heading"><span class="num">3</span>Minimum vertex counts in small genera</h2>
+      <p class="block-intro">Select any entry to open its recipe in <em>Find a CCP</em>.</p>
+      <ul class="bounds-legend" aria-label="Table key">
+        <li><span class="bound-btn exact">8</span> exact minimum</li>
+        <li><span class="bound-btn paper">[a, b]</span> known lower bound a, constructed upper bound b</li>
+        <li><span class="bound-btn notes">[a, b†]</span> upper bound from a companion coordinate model</li>
+      </ul>
+      <div class="table-scroll" id="bounds-table-wrap"></div>
+    </section>
   </section>
-  <footer>Coordinates and polygonal incidences from the <a href="https://github.com/shizuo-kaji/Polyhedra-of-Constant-Gaussian-Curvature">companion repository</a>. Vertex and face labels in this viewer start at 1.</footer>
+
+  <!-- ============ Find a CCP ============ -->
+  <section id="planner" class="frame" hidden aria-labelledby="target-heading">
+    <div class="page-head">
+      <h1 id="target-heading">Find a CCP</h1>
+      <p>Choose a surface and a vertex count. Orientable targets use embeddings (Theorem 1.2(i): every v ≥ 8g); non-orientable targets use immersions (Theorem 1.2(ii): every v ≥ 36(g − 2)).</p>
+    </div>
+    <div class="target-layout">
+      <section class="target-inputs" aria-labelledby="parameters-heading">
+        <h2 id="parameters-heading">Target surface</h2>
+        <fieldset class="field">
+          <legend>Orientability</legend>
+          <div class="segmented wide">
+            <label><input type="radio" name="target-orientation" value="orientable" checked><span>Orientable</span></label>
+            <label><input type="radio" name="target-orientation" value="nonorientable"><span>Non-orientable</span></label>
+          </div>
+        </fieldset>
+        <div class="target-numbers">
+          <div class="field"><label for="target-genus">Genus <i>g</i></label><input id="target-genus" type="number" inputmode="numeric" min="0" step="1" value="2" required></div>
+          <div class="field"><label for="target-vertices">Vertices |<i>V</i>|</label><input id="target-vertices" type="number" inputmode="numeric" min="1" step="1" required></div>
+        </div>
+        <p class="target-description" id="genus-meaning"></p>
+        <div id="target-suggestions" aria-label="Other vertex counts with constructions"></div>
+        <details class="advanced" id="target-advanced">
+          <summary>Advanced</summary>
+          <label for="target-impl">Construction implementation</label>
+          <select id="target-impl"><option value="current">Current paper (corner replacement, frusta, M(p, q, h))</option><option value="legacy">Previous implementation (chains, truncations, M_alt)</option></select>
+        </details>
+      </section>
+      <section class="target-output" id="target-result" aria-live="polite" aria-atomic="true">
+        <p class="eyebrow" id="target-status"></p>
+        <h2 id="recipe-title"></h2>
+        <div id="target-actions"></div>
+        <dl class="target-invariants" id="target-invariants">
+          <div><dt>Euler characteristic χ</dt><dd id="target-chi"></dd></div>
+          <div><dt>Required vertex defect δ</dt><dd id="target-defect"></dd></div>
+        </dl>
+        <p id="target-message" hidden></p>
+        <div id="target-diagram" hidden></div>
+        <ol id="target-steps"></ol>
+        <p id="target-reference" class="sub"></p>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ 3D workbench (Constructions & Models) ============ -->
+  <section class="workbench" id="workbench" hidden aria-labelledby="title">
+    <div class="layout">
+      <!-- Left: what to look at -->
+      <nav class="catalogue" aria-label="Choose what to display">
+        <div class="cat-head">
+          <label for="model" id="choose-label">Model</label>
+          <select id="model"></select><select id="route" aria-label="Construction" hidden></select>
+          <input id="model-filter" type="search" placeholder="Filter, e.g. torus or g=3" aria-label="Filter models" autocomplete="off">
+        </div>
+        <div class="cat-list" id="route-list" hidden></div>
+        <div class="cat-list" id="model-list"></div>
+      </nav>
+
+      <!-- Centre: the surface -->
+      <div class="stage">
+        <div class="viewport"><canvas id="mesh" tabindex="0" aria-label="Interactive polyhedral surface. Use arrow keys to rotate and plus or minus to zoom. Click a vertex, edge, or corner to inspect its angle defect or measurement."></canvas>
+          <div id="render-error" role="alert" hidden></div>
+          <div class="tools" role="group" aria-label="Camera"><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button><button id="reset" aria-label="Reset view" title="Reset view">↺</button></div>
+        </div>
+        <div class="view-options" role="group" aria-label="Display options">
+          <label class="chip"><input type="checkbox" id="wire" checked><span>Edges</span></label>
+          <label class="chip"><input type="checkbox" id="annotate" checked><span>Label</span></label>
+          <label class="chip" id="defect-color-wrap" hidden title="Colour vertices by whether they already have the target defect"><input type="checkbox" id="defect-colors" checked><span>Defect colours</span></label>
+          <label class="chip" id="reveal-wrap" hidden title="Show the rest of the surface as a faint outline"><input id="reveal" type="checkbox"><span>Isolate changes</span></label>
+        </div>
+        <ul class="colour-key" id="colour-key" aria-label="Colour key"></ul>
+        <p class="stage-hint">Drag to rotate · scroll to zoom · click to inspect</p>
+      </div>
+
+      <!-- Right: what it is -->
+      <aside class="panel">
+        <header class="panel-head">
+          <p class="eyebrow" id="category"></p>
+          <h1 id="title">Model explorer</h1>
+          <p class="sub model-source" id="model-source" hidden></p>
+        </header>
+
+        <section id="construction-card" class="panel-section step-card" hidden aria-label="Construction step">
+          <div class="section-heading"><h2 class="panel-label">Step</h2><span class="step-count" id="step-count"></span></div>
+          <div id="steps" role="group" aria-label="Construction steps"></div>
+          <h3 id="step-title"></h3>
+          <p id="step-text"></p>
+          <div id="step-formula" class="step-formula" hidden></div>
+          <div class="step-nav"><button id="step-prev">← Previous</button><button id="step-next" class="primary">Next step →</button></div>
+          <p id="reference"></p>
+          <div id="connections"></div>
+          <fieldset id="band-impl-box" class="band-impl-box" hidden>
+            <legend>Möbius band model</legend>
+            <div class="segmented">
+              <label><input type="radio" name="band-impl" value="current" checked><span>M(p, q, h) · App. A</span></label>
+              <label><input type="radio" name="band-impl" value="legacy"><span>M<sub>alt</sub>(b, z, ε) · previous</span></label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="panel-section topology" aria-labelledby="topology-heading">
+          <div class="section-heading"><h2 class="panel-label" id="topology-heading">Surface</h2><span class="sub" id="surface-type"></span></div>
+          <dl class="stats">
+            <div><dt id="metric-primary-dt" title="Genus"><i>g</i></dt><dd id="genus"></dd></div>
+            <div><dt title="Euler characteristic"><i>χ</i></dt><dd id="chi"></dd></div>
+            <div><dt title="Vertices">V</dt><dd id="vertices"></dd></div>
+            <div><dt title="Edges">E</dt><dd id="edges"></dd></div>
+            <div><dt title="Faces">F</dt><dd id="faces"></dd></div>
+          </dl>
+          <div class="defect-line"><span id="defect-label"></span><strong id="defect"></strong></div>
+          <div class="defect-line" id="boundary-line" hidden><span id="boundary-label"></span><strong id="boundary-turning"></strong></div>
+          <div class="defect-line" id="gb-line" hidden><span>Gauss–Bonnet Σ k<sub>X</sub></span><strong id="gb-check"></strong></div>
+        </section>
+
+        <section class="panel-section measure" aria-labelledby="measurement-heading">
+          <div class="section-heading"><h2 class="panel-label" id="measurement-heading">Inspect</h2>
+            <div class="segmented small" role="radiogroup" aria-label="Angle unit" id="angle-unit-box">
+              <label><input type="radio" name="angle-unit" value="degrees" checked><span>deg</span></label>
+              <label><input type="radio" name="angle-unit" value="radians"><span>rad</span></label>
+            </div>
+          </div>
+          <div class="segmented wide" role="radiogroup" aria-label="Quantity to measure">
+            <label><input type="radio" name="measure-kind" value="vertex" checked><span>Vertex defect</span></label>
+            <label><input type="radio" name="measure-kind" value="angle"><span>Face angle</span></label>
+            <label><input type="radio" name="measure-kind" value="edge"><span>Edge length</span></label>
+          </div>
+          <div id="vertex-box"><label for="vertex">Vertex</label><select id="vertex"></select></div>
+          <div id="edge-box" hidden><label for="edge">Edge</label><select id="edge"></select></div>
+          <div id="angle-box" hidden><div class="pair"><div><label for="face">Face</label><select id="face"></select></div><div><label for="corner">Corner</label><select id="corner"></select></div></div></div>
+          <div class="reading"><output id="value"></output><span id="length-units" hidden>model units</span></div>
+          <div id="vertex-meta" class="vertex-meta" hidden></div>
+          <div id="vertex-breakdown" class="vertex-breakdown" hidden></div>
+          <p class="hint" id="measure-help">Click a vertex on the surface or choose one above to verify its angle sum and defect.</p>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <footer class="frame">Coordinates, polygonal incidences and verification scripts from the <a href="https://github.com/shizuo-kaji/Polyhedra-of-Constant-Gaussian-Curvature">companion repository</a>. Vertex and face labels in this viewer start at 1.</footer>
 </main>
 <noscript>This interactive viewer requires JavaScript.</noscript>
 </body></html>

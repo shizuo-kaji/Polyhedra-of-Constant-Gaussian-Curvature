@@ -69,10 +69,87 @@
     return {x:px,y:py,z:a[2]+t*(b[2]-a[2]),distance:Math.hypot(px-x,py-y)};
   }
 
+  function boundaryInfo(mesh) {
+    const edges = boundaryEdges(mesh);
+    const boundary = edges.filter(e => e.faces.length === 1);
+    const boundaryVertices = new Set();
+    const adj = new Map();
+    for (const {a, b} of boundary) {
+      boundaryVertices.add(a); boundaryVertices.add(b);
+      if (!adj.has(a)) adj.set(a, []);
+      if (!adj.has(b)) adj.set(b, []);
+      adj.get(a).push(b); adj.get(b).push(a);
+    }
+    const seen = new Set();
+    let rimCount = 0;
+    for (const start of adj.keys()) {
+      if (seen.has(start)) continue;
+      rimCount++;
+      const stack = [start];
+      while (stack.length) {
+        const u = stack.pop();
+        if (seen.has(u)) continue;
+        seen.add(u);
+        for (const w of adj.get(u)) if (!seen.has(w)) stack.push(w);
+      }
+    }
+    return {edges, boundary, boundaryVertices, rimCount};
+  }
+
+  function vertexStar(mesh, vertex, boundaryVertices) {
+    const bset = boundaryVertices || boundaryInfo(mesh).boundaryVertices;
+    const corners = [];
+    let angleSumRad = 0;
+    mesh.faces.forEach((face, faceId) => {
+      const i = face.indexOf(vertex);
+      if (i < 0) return;
+      const rad = cornerRadians(mesh, faceId, i);
+      angleSumRad += rad;
+      corners.push({
+        face: faceId, corner: i,
+        prev: face[(i + face.length - 1) % face.length],
+        next: face[(i + 1) % face.length],
+        angleRad: rad, angleDeg: rad * 180 / Math.PI
+      });
+    });
+    const isBoundary = bset.has(vertex);
+    const curvatureRad = (isBoundary ? Math.PI : 2 * Math.PI) - angleSumRad;
+    return {
+      vertex, isBoundary, corners,
+      angleSumRad, angleSumDeg: angleSumRad * 180 / Math.PI,
+      curvatureRad, curvatureDeg: curvatureRad * 180 / Math.PI
+    };
+  }
+
+  function curvatureSummary(mesh) {
+    const info = boundaryInfo(mesh);
+    const n = mesh.vertices.length;
+    const sums = new Array(n).fill(0);
+    mesh.faces.forEach((face, faceId) => face.forEach((v, j) => {
+      sums[v] += cornerRadians(mesh, faceId, j);
+    }));
+    const interior = [], boundary = [], all = new Array(n);
+    for (let v = 0; v < n; v++) {
+      const isB = info.boundaryVertices.has(v);
+      const val = (isB ? Math.PI : 2 * Math.PI) - sums[v];
+      all[v] = {value: val, isBoundary: isB, angleSum: sums[v]};
+      (isB ? boundary : interior).push({vertex: v, value: val});
+    }
+    const chi = n - info.edges.length + mesh.faces.length;
+    const totalSum = all.reduce((acc, x) => acc + x.value, 0);
+    return {
+      ...info, chi, all, interior, boundary, totalSum,
+      gbError: Math.abs(totalSum - 2 * Math.PI * chi)
+    };
+  }
+
   class MeshViewer {
     static edges(mesh) { return boundaryEdges(mesh).map(({a,b})=>[a,b]); }
     static edgeLength(mesh,a,b) { return Math.hypot(...sub(mesh.vertices[a],mesh.vertices[b])); }
     static cornerAngle(mesh,face,corner) { return cornerRadians(mesh,face,corner)*180/Math.PI; }
+    static boundaryInfo(mesh) { return boundaryInfo(mesh); }
+    static vertexStar(mesh,v,bset) { return vertexStar(mesh,v,bset); }
+    static curvatureSummary(mesh) { return curvatureSummary(mesh); }
 
     constructor(canvas, options={}) {
       this.canvas=canvas;
@@ -80,6 +157,7 @@
       if (!this.context) throw new Error("Canvas 2D is unavailable");
       this.onPick=options.onPick || (()=>{});
       this.mode="none"; this.showEdges=true; this.showVertices=true; this.revealChanges=false;
+      this.showDefectStatus=false; this.vertexStatuses=null;
       this.pointers=new Map(); this.listeners=[]; this.frame=0;
       this.pickTolerance=0.004;
       canvas.style.touchAction="none";
@@ -128,11 +206,14 @@
       this.model=mesh;
       this.normals=mesh.faces.map(f=>faceNormal(mesh.vertices,f));
       this.triangles=mesh.faces.map((face,i)=>triangulate(mesh.vertices,face,this.normals[i]));
-      this.edges=boundaryEdges(mesh);
+      const info=boundaryInfo(mesh);
+      this.edges=info.edges;
+      this.boundaryVertices=info.boundaryVertices;
       this.incident=mesh.vertices.map(()=>[]);
       mesh.faces.forEach((f,i)=>f.forEach(v=>this.incident[v].push(i)));
       this.changeFaces=new Set(changes?.faces || []);
       this.changeVertices=new Set(changes?.vertices || []);
+      this.vertexStatuses=changes?.vertexStatuses || null;
       this.selection=null;
       this.measurementLabel=null;
       if (!options.preserveView) this.reset();
@@ -145,6 +226,7 @@
     setWireframe(on) { this.showEdges=!!on; this.schedule(); }
     setVertices(on) { this.showVertices=!!on; this.schedule(); }
     setRevealChanges(on) { this.revealChanges=!!on; this.schedule(); }
+    setDefectStatus(on) { this.showDefectStatus=!!on; this.schedule(); }
     setPickMode(mode) { this.mode=mode; }
     setSelection(selection) { this.selection=selection; this.measurementLabel=null; this.schedule(); }
     setMeasurementLabel(text) {
@@ -215,29 +297,46 @@
       this.projected=projected;
       // An initial base stage without highlighted features is shown in full.
       this.revealing=this.revealChanges && (this.changeFaces.size>0 || this.changeVertices.size>0);
+      const starFaces=this.selection?.kind==="vertex" ? new Set(this.incident[this.selection.vertex] || []) : null;
       this.triangles.forEach((triangles,face)=>{
         const changed=this.changeFaces.has(face);
-        if (this.revealing && !changed) return;
+        const inStar=starFaces?.has(face);
+        if (this.revealing && !changed && !inStar) return;
         const normal=this.rotate(this.normals[face]), sign=normal[2]>=0?1:-1;
         const shade=0.58+0.34*Math.max(0,sign*(-0.37*normal[0]+0.65*normal[1]+0.66*normal[2]))+0.08*Math.abs(normal[2]);
-        const base=changed?[245,178,111]:[172,212,204];
+        const base=inStar ? [242,205,134] : (changed?[245,178,111]:[172,212,204]);
         const col=base.map(v=>Math.round(v*shade));
         const packed=(255<<24)|(col[2]<<16)|(col[1]<<8)|col[0];
         for (const [i,j,k] of triangles) this.fillTriangle(projected[i],projected[j],projected[k],face,packed);
       });
       if (this.revealing && this.showEdges) for (const {a,b,faces} of this.edges) {
-        if (!faces.some(id=>this.changeFaces.has(id))) {
+        if (!faces.some(id=>this.changeFaces.has(id) || starFaces?.has(id))) {
           this.drawSegment(projected[a],projected[b],faces,[65,90,91],0.62*this.dpi,0.31);
         }
       }
       if (this.showEdges) for (const {a,b,faces} of this.edges) {
-        if (this.revealing && !faces.some(id=>this.changeFaces.has(id))) continue;
-        this.drawSegment(projected[a],projected[b],faces,[44,75,77],0.70*this.dpi);
+        const isRim=faces.length===1;
+        if (this.revealing && !isRim && !faces.some(id=>this.changeFaces.has(id) || starFaces?.has(id))) continue;
+        const col=isRim?[35,91,142]:[44,75,77];
+        const width=(isRim?1.45:0.70)*this.dpi;
+        this.drawSegment(projected[a],projected[b],faces,col,width);
       }
-      if (this.showVertices || this.changeVertices.size) this.projected.forEach((p,i)=>{
+      if (this.showVertices || this.changeVertices.size || this.boundaryVertices?.size || this.showDefectStatus) this.projected.forEach((p,i)=>{
         const marked=this.changeVertices.has(i);
-        if (this.revealing && !marked && !this.incident[i].some(id=>this.changeFaces.has(id))) return;
-        if (this.showVertices || marked) this.drawSegment(p,p,this.incident[i],marked?[174,75,32]:[51,82,81],(marked?3.0:1.65)*this.dpi);
+        const isRim=this.boundaryVertices?.has(i);
+        if (this.revealing && !marked && !isRim && !this.incident[i].some(id=>this.changeFaces.has(id) || starFaces?.has(id))) return;
+        let col=[51,82,81], rad=1.65;
+        if (this.showDefectStatus && this.vertexStatuses) {
+          const st=this.vertexStatuses[i];
+          if (st==="boundary") { col=[35,91,142]; rad=2.7; }
+          else if (st==="target") { col=[24,116,80]; rad=2.6; }
+          else if (st==="pending") { col=[198,92,32]; rad=3.1; }
+        } else if (marked) {
+          col=[174,75,32]; rad=3.0;
+        } else if (isRim) {
+          col=[35,91,142]; rad=2.45;
+        }
+        if (this.showVertices || marked || isRim || this.showDefectStatus) this.drawSegment(p,p,this.incident[i],col,rad*this.dpi);
       });
       this.context.putImageData(this.image,0,0);
       if (this.selection) this.drawSelection();
@@ -324,6 +423,18 @@
           });
           selected={kind:"angle",face:faceId,corner};
         }
+      } else if (this.mode==="vertex") {
+        const tolerance=16*this.dpi;
+        let best=tolerance, bestPriority=-1;
+        this.projected.forEach((p,id)=>{
+          const d=Math.hypot(p[0]-x,p[1]-y);
+          if (d>tolerance) return;
+          const idx=at(p[0],p[1]);
+          if (p[2]<this.depth[idx]-this.pickTolerance && !this.incident[id].includes(this.faceAt[idx])) return;
+          const priority=Number(this.revealing && (this.changeVertices.has(id) || this.boundaryVertices?.has(id)));
+          if (priority<bestPriority || (priority===bestPriority && d>best)) return;
+          best=d; bestPriority=priority; selected={kind:"vertex",vertex:id};
+        });
       }
       if (selected) { this.setSelection(selected);this.onPick(selected); }
     }
@@ -334,6 +445,37 @@
         ctx.strokeStyle=colour;ctx.lineWidth=lineWidth*this.dpi;ctx.beginPath();
         points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
       };
+      if (sel.kind==="vertex" && this.projected[sel.vertex]) {
+        const cur=sel.vertex, centre=this.points[cur], pCur=this.projected[cur];
+        const incFaces=this.incident[cur] || [];
+        const arcs=[], spoken=new Set(), rimSegments=[];
+        for (const fId of incFaces) {
+          const face=this.model.faces[fId], j=face.indexOf(cur);
+          if (j<0) continue;
+          const prev=face[(j+face.length-1)%face.length], next=face[(j+1)%face.length];
+          for (const nb of [prev, next]) {
+            if (!spoken.has(nb)) { spoken.add(nb); rimSegments.push([pCur, this.projected[nb]]); }
+          }
+          const toPrev=sub(this.points[prev],centre), toNext=sub(this.points[next],centre);
+          const radius=Math.min(Math.hypot(...toPrev),Math.hypot(...toNext))*0.24;
+          const u=unit(toPrev), v=cross(u,this.normals[fId]);
+          const theta=cornerRadians(this.model,fId,j);
+          const arcPts=[];
+          for (let k=0;k<=24;k++) {
+            const t=theta*k/24;
+            arcPts.push(this.project(centre.map((x,i)=>x+radius*(Math.cos(t)*u[i]+Math.sin(t)*v[i]))));
+          }
+          arcs.push(arcPts);
+        }
+        ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
+        for (const seg of rimSegments) { stroke(seg,"rgba(255,255,255,.78)",3.4); stroke(seg,"#ac4926",1.65); }
+        for (const arcPts of arcs) stroke(arcPts,"#ac4926",1.6);
+        ctx.beginPath(); ctx.arc(pCur[0],pCur[1],4.5*this.dpi,0,2*Math.PI);
+        ctx.fillStyle="#fff7e9"; ctx.fill(); ctx.lineWidth=2*this.dpi; ctx.strokeStyle="#a34122"; ctx.stroke();
+        if (this.measurementLabel) this.drawCallout(pCur,this.measurementLabel);
+        ctx.restore();
+        return;
+      }
       let path,arc=[];
       if (sel.kind==="edge" && this.projected[sel.a] && this.projected[sel.b]) {
         path=[this.projected[sel.a],this.projected[sel.b]];
