@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
-"""Build a flat source bundle of the manuscript for a journal submission system.
+"""Prepare the manuscript for journal submission or an arXiv replacement.
 
-Elsevier's Editorial Manager cannot process LaTeX sources in subfolders, so
-this script copies main.tex, macros.tex, the section files, the figure sources
-and the bibliography into one folder, rewrites the paths accordingly, removes
-whole-line comments from the text sources, compiles the result as a check and
-writes the bundle to submission.zip in the project root.
-
-Run from anywhere:  python3 scripts/figures/make_submission.py --manuscript-dir /path/to/manuscript [--no-build]
-Only the Python standard library is used; the check needs pdflatex and bibtex.
+The journal ZIP includes the BibTeX database. The arXiv tarball uses the
+freshly compiled main.bbl. Both bundles contain a single main document,
+its input files and the figures. Run with --help for usage.
 """
 import argparse
 from pathlib import Path
@@ -16,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import zipfile
 
@@ -33,16 +29,19 @@ def flatten(text, strip_comments=True):
 
 
 def collect(root, out):
-    for src in [root / 'main.tex', root / 'macros.tex', *sorted((root / 'sections').glob('*.tex'))]:
+    sources = [root / 'main.tex', root / 'macros.tex', *sorted((root / 'sections').glob('*.tex'))]
+    figures = sorted(p for p in (root / 'fig').iterdir() if p.suffix in ('.tex', '.pdf'))
+    names = [p.name.lower() for p in sources + figures]
+    if len(names) != len(set(names)):
+        raise ValueError('Source file names collide when flattened')
+    for src in sources:
         (out / src.name).write_text(flatten(src.read_text(encoding='utf-8')), encoding='utf-8')
-    for src in sorted((root / 'fig').iterdir()):
+    for src in figures:
         if src.suffix == '.tex':
             (out / src.name).write_text(flatten(src.read_text(encoding='utf-8'), False), encoding='utf-8')
         elif src.suffix == '.pdf':
             shutil.copyfile(src, out / src.name)
     shutil.copyfile(root / 'references.bib', out / 'references.bib')
-    names = [p.name for p in out.iterdir()]
-    assert len(names) == len(set(n.lower() for n in names)), 'file names collide'
 
 
 def build(out):
@@ -70,7 +69,11 @@ def main(argv=None):
                         help='Manuscript root containing main.tex, sections/, fig/ and references.bib')
     parser.add_argument('--no-build', action='store_true',
                         help='Skip the pdflatex/bibtex check build')
+    parser.add_argument('--output-dir', type=Path, help='Destination for the archive (default: manuscript directory)')
+    parser.add_argument('--arxiv', action='store_true', help='Build arxiv.tar.gz with a fresh main.bbl')
     args = parser.parse_args(argv)
+    if args.arxiv and args.no_build:
+        parser.error('--arxiv needs a fresh build to include main.bbl')
     root = args.manuscript_dir.resolve()
     if not (root / 'main.tex').is_file():
         parser.error(f'main.tex not found in {root}; pass --manuscript-dir')
@@ -82,12 +85,28 @@ def main(argv=None):
         if not args.no_build:
             ok = build(out)
             sources.append('main.bbl')
-        target = root / 'submission.zip'
-        with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
-            for name in sources:
-                z.write(out / name, name)
+        if not ok:
+            return 1
+        destination = args.output_dir or root
+        destination.mkdir(parents=True, exist_ok=True)
+        if args.arxiv:
+            sources.remove('references.bib')
+            target = destination / 'arxiv.tar.gz'
+            with tarfile.open(target, 'w:gz', format=tarfile.USTAR_FORMAT) as archive:
+                for name in sources:
+                    info = archive.gettarinfo(str(out / name), arcname=name)
+                    info.uid = info.gid = 0
+                    info.uname = info.gname = ''
+                    info.mode = 0o644
+                    with (out / name).open('rb') as source:
+                        archive.addfile(info, source)
+        else:
+            target = destination / 'submission.zip'
+            with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
+                for name in sources:
+                    archive.write(out / name, name)
         print(f'{target}: {len(sources)} files')
-    return 0 if ok else 1
+    return 0
 
 
 if __name__ == '__main__':

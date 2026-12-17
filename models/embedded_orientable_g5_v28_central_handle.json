@@ -364,8 +364,8 @@
   "genus": 5,
   "expected_vertices": 28,
   "expected_defect": -1.7951958020513104,
-  "construction": "A central handle (7g-7 vertices)",
-  "source": "sections/central-handle.tex: A central handle",
+  "construction": "A central handle (7g-7 vertices; companion)",
+  "source": "Companion collection: central-handle construction",
   "parameters": {
     "a": 0.7853981633974483,
     "rho": 1.0000000000000002,

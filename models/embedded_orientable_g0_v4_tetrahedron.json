@@ -49,6 +49,6 @@
   "expected_vertices": 4,
   "expected_defect": 3.141592653589793,
   "construction": "Regular tetrahedron",
-  "source": "main.tex: Embedded orientable surfaces",
+  "source": "main.tex: §3 Embedded orientable surfaces; Table 2",
   "representation": "Original paper polygon presentation; zero-based face indices; paper coordinate units"
 }

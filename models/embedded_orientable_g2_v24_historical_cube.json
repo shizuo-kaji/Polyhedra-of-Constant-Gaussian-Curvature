@@ -253,7 +253,7 @@
   "expected_vertices": 24,
   "expected_defect": -0.5235987755982988,
   "construction": "Cube construction (earlier manuscript; corrected coordinates)",
-  "source": "Earlier manuscript cube construction; scripts/fig_embedded.py: cube_mesh",
+  "source": "Earlier manuscript cube construction",
   "parameters": {
     "b": 0.32,
     "c": 0.085

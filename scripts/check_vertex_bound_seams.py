@@ -258,7 +258,39 @@ def check_triangular_mouths():
             "N8 reflection of the normals")
     direction = difference(b, a)
     require(dot(normal_a, direction) > 0 and dot(normal_b, direction) > 0, "N8 transversality")
-    print("N8 reflected triangles: exact face interiors, normals and reflection")
+    print("N8 reflected triangles (companion mouth pair): exact face interiors, normals and reflection")
+
+
+def check_leopold_mirror_drilling():
+    """Exact rational verification of Proposition 4.8 (sections/immersion.tex)."""
+    v1, v2, v3 = (1, 2, 6), (-2, 6, -1), (-6, -1, 2)
+    v6, v10 = (2, -6, -1), (-1, 2, -6)
+    face_f = (v1, v2, v3)
+    face_g = (v3, v6, v10)
+    normal_f, normal_g = (-1, 1, 1), (1, 1, 1)
+
+    def sigma(pt):
+        x, y, z = pt
+        return (x, 1 - z, 1 - y)
+
+    require(all(dot(normal_f, v) == 7 for v in face_f), "Prop. 4.8 plane of F")
+    require(all(dot(normal_g, v) == -5 for v in face_g), "Prop. 4.8 plane of G")
+    # Choose t = 1 > 0 along v3 + t*(1, 1, 0) off the mirror y + z = 1:
+    p = (Fraction(-5, 1), Fraction(0, 1), Fraction(2, 1))
+    sp = sigma(p)
+    require(p != sp and p[1] + p[2] != 1, "Prop. 4.8 point off mirror")
+    require(dot(normal_f, p) == 7 and dot(normal_g, sp) == -5, "Prop. 4.8 planes mapped by sigma")
+    # Strict positive barycentric coordinates of p in F and of sigma(p) in G:
+    weights_f = (Fraction(3, 37), Fraction(4, 37), Fraction(30, 37))
+    weights_g = (Fraction(41, 49), Fraction(3, 49), Fraction(5, 49))
+    for weights, face, target in ((weights_f, face_f, p), (weights_g, face_g, sp)):
+        require(sum(weights) == 1 and all(w > 0 for w in weights), "Prop. 4.8 interior weights")
+        for col, coord in zip(zip(*face), target):
+            require(sum(w * c for w, c in zip(weights, col)) == coord, "Prop. 4.8 barycentric match")
+    # Linear part of sigma maps outward normal of F to inward normal (-normal_g) of G:
+    require((normal_f[0], -normal_f[2], -normal_f[1]) == tuple(-x for x in normal_g),
+            "Prop. 4.8 orientation-reversing normal image")
+    print("Proposition 4.8 mirror drilling (F = v1v2v3, G = v3v6v10): exact rational overlap and normals")
 
 
 def main(argv=None):
@@ -270,6 +302,7 @@ def main(argv=None):
     check_triangular_prisms(args.band)
     check_octagonal_mouths()
     check_triangular_mouths()
+    check_leopold_mirror_drilling()
 
 
 if __name__ == "__main__":

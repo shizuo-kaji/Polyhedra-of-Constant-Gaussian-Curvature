@@ -7,7 +7,7 @@ from pathlib import Path
 def export(root):
     models = []
     keys = ("name", "vertices", "faces", "orientable", "genus", "expected_defect",
-            "construction", "parameters", "historical")
+            "construction", "source", "parameters", "historical")
     for path in sorted((root / "models").glob("*.json")):
         if not path.name.startswith(("embedded_", "immersed_", "singular_")):
             continue

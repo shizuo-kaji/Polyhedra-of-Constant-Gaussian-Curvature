@@ -1,51 +1,50 @@
 {
-  "vertices": 53133,
-  "triangles": 106258,
-  "edges": 159387,
+  "vertices": 58721,
+  "triangles": 117434,
+  "edges": 176151,
   "closed": true,
   "manifold_vertex_links": true,
   "consistent_winding": true,
-  "boundary_components": 3,
+  "boundary_components": 2,
   "positive_boundary_components": 1,
-  "cavity_boundary_components": 2,
+  "cavity_boundary_components": 1,
   "shell_volumes_mm3": [
-    93984.65038865079,
-    -62234.799361960184,
-    -3.9166289765463964
+    111008.40470054111,
+    -75409.85570726638
   ],
-  "signed_volume_mm3": 31745.934397721387,
+  "signed_volume_mm3": 35598.54899326184,
   "method": "unsigned triangle distance union; Lewiner marching cubes",
   "source_size_mm": 80.0,
-  "source_scale": 17.935299855423867,
+  "source_scale": 19.31393924792329,
   "source_center": [
-    0.20013659601801925,
-    0.07580003925234657,
-    0.7974721698994204
+    0.1327129086286608,
+    0.013750097346374446,
+    0.6804716413894776
   ],
   "thickness_mm": 2.4,
   "pitch_mm": 0.8,
   "effective_thickness_mm": 2.4,
   "isosurface_level_relative_adjustment": 0.0,
   "grid_shape": [
-    100,
+    99,
     108,
-    50
+    59
   ],
   "extent_mm": [
-    75.28391647338867,
-    82.2407341003418,
-    35.49325370788574
+    74.96167755126953,
+    82.32759094238281,
+    42.603309631347656
   ],
   "source_vertices": 27,
   "source_triangles": 56,
   "preserves_source_vertex_counts_and_defects": false,
-  "subvoxel_cavities_filled": 13,
-  "subvoxel_cavities_filled_mm3": 0.04487920576650512,
-  "elapsed_seconds": 0.509,
+  "subvoxel_cavities_filled": 2,
+  "subvoxel_cavities_filled_mm3": 0.0014032750097749264,
+  "elapsed_seconds": 0.724,
   "float32_welded_vertices": 0,
   "float32_collapsed_triangles_removed": 0,
   "float32_coincident_triangles_removed": 0,
   "source_model": "immersed_nonorientable_g3_v27_mobius_bands",
-  "source_stl_sha256": "ad3b4e5d09c6c2e1bd2f07885ebafda9fbee7f002724ed4032154a9a39dba6d9",
-  "sha256": "4b72e25a2a0f9cf7fb5cd244ea587498b23edb360db37ce8166666f266e5f5b5"
+  "source_stl_sha256": "bc95fe509f6cbc8c7bfa5d2a8928bff1db8a620caaefbe191ac98a5bbc137ddb",
+  "sha256": "af522fc953108695f645de7b06cacebd855af585acdb14abd3a351aa25f1c79c"
 }

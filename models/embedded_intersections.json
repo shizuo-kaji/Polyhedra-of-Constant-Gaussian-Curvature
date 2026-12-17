@@ -15,10 +15,55 @@
       "passed": true
     },
     {
+      "name": "embedded_orientable_g0_v5_pyramid",
+      "triangles": 6,
+      "candidate_pairs": 15,
+      "absolute_tolerance": 4e-10,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
       "name": "embedded_orientable_g1_v9_flat_torus",
       "triangles": 18,
       "candidate_pairs": 143,
       "absolute_tolerance": 3.9318516525781367e-10,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
+      "name": "embedded_orientable_g3_v12_leopold",
+      "triangles": 32,
+      "candidate_pairs": 400,
+      "absolute_tolerance": 2.4e-09,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
+      "name": "embedded_orientable_g4_v18_leopold_drilling",
+      "triangles": 48,
+      "candidate_pairs": 769,
+      "absolute_tolerance": 2.4e-09,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
+      "name": "embedded_orientable_g5_v24_leopold_drilling",
+      "triangles": 64,
+      "candidate_pairs": 1028,
+      "absolute_tolerance": 2.4e-09,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
+      "name": "embedded_orientable_g6_v30_leopold_drilling",
+      "triangles": 80,
+      "candidate_pairs": 1357,
+      "absolute_tolerance": 2.4e-09,
       "intersection_count": 0,
       "intersections": [],
       "passed": true
@@ -82,6 +127,51 @@
       "triangles": 156,
       "candidate_pairs": 2172,
       "absolute_tolerance": 2.0109357968503394e-09,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
+      "name": "embedded_orientable_g2_v17_odd_window",
+      "triangles": 38,
+      "candidate_pairs": 381,
+      "absolute_tolerance": 6.571845563547229e-10,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
+      "name": "embedded_orientable_g2_v18_window_chain",
+      "triangles": 40,
+      "candidate_pairs": 409,
+      "absolute_tolerance": 6.868144689397401e-10,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
+      "name": "embedded_orientable_g2_v22_window_chains",
+      "triangles": 48,
+      "candidate_pairs": 527,
+      "absolute_tolerance": 1.0001258600759965e-09,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
+      "name": "embedded_orientable_g3_v25_corner_replacement",
+      "triangles": 58,
+      "candidate_pairs": 587,
+      "absolute_tolerance": 7.086396481549413e-10,
+      "intersection_count": 0,
+      "intersections": [],
+      "passed": true
+    },
+    {
+      "name": "embedded_orientable_g3_v40_window_arcs",
+      "triangles": 88,
+      "candidate_pairs": 1007,
+      "absolute_tolerance": 1.5047309259337863e-09,
       "intersection_count": 0,
       "intersections": [],
       "passed": true

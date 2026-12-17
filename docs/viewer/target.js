@@ -1,3 +1,20 @@
+function setMathSubscripts(node, value) {
+  if (!node) return;
+  node.replaceChildren();
+  const s = String(value ?? "");
+  const re = /(?<![A-Za-z_/])(N|S|M|e|i|d|c|w|F|k|p|q|n|m|v|A|B|C|Q|Δ|δ|BAQ)_(\{[^}]+\}|g|h|i|j|k|r|m|n|xy|alt|band|disc|core|hole|wide|narrow|cap|old|new|seam|\d+)(?![A-Za-z0-9_])/g;
+  let last = 0, m;
+  while ((m = re.exec(s)) !== null) {
+    if (m.index > last) node.append(s.slice(last, m.index));
+    node.append(m[1]);
+    const sub = document.createElement("sub");
+    sub.textContent = m[2].startsWith("{") ? m[2].slice(1, -1) : m[2];
+    node.append(sub);
+    last = re.lastIndex;
+  }
+  if (last < s.length) node.append(s.slice(last));
+}
+
 function fractionOfPi(num, den) {
   if (num === 0) return "0";
   let a = Math.abs(num), b = Math.abs(den);
@@ -7,9 +24,10 @@ function fractionOfPi(num, den) {
   return sign + (top === 1 ? "" : top) + "π" + (bottom === 1 ? "" : "/" + bottom);
 }
 
-// Live SVG schematic diagrams matching Figures 4 and 6 and Proposition 4.7 of the paper.
-function buildRecipeDiagram(diagram) {
-  if (!diagram) return null;
+// Live SVG diagrams matching Figures 4, 6, 7, 8 and Proposition 4.9 of the paper,
+// preferring exact to-scale 2D base polygons whenever live synthesis succeeds.
+function buildRecipeDiagram(diagram, plan2d = null) {
+  if (!diagram && !plan2d) return null;
   const NS = "http://www.w3.org/2000/svg";
   const el = (tag, attrs = {}, text = null) => {
     const node = document.createElementNS(NS, tag);
@@ -19,109 +37,185 @@ function buildRecipeDiagram(diagram) {
   };
   const wrap = document.createElement("figure");
   wrap.className = "recipe-diagram";
+  const deg = rad => ((rad * 180) / Math.PI).toFixed(1) + "°";
 
-  const deg = rad => (rad * 180 / Math.PI).toFixed(1) + "°";
+  // 1. Exact to-scale 2D base polygon plan (Figures 4a, 4b, 4c, Figure 8, regular 2g-gon, sphere pyramid)
+  if (plan2d && plan2d.kind === "prism-plan") {
+    const {poly, dashedCorners, windows, pyramids, caption} = plan2d;
+    const svg = el("svg", {viewBox: "0 0 460 235", role: "img", "aria-label": "To-scale 2D prism base polygon"});
+    const allPts = [...poly];
+    for (const dc of dashedCorners || []) allPts.push(...dc);
+    for (const w of windows || []) allPts.push(w.A, w.B, w.C);
+    for (const p of pyramids || []) allPts.push(p.A, p.B, p.Q);
+    const xs = allPts.map(p => p[0]), ys = allPts.map(p => p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const sc = Math.min(395 / Math.max(0.5, maxX - minX), 188 / Math.max(0.5, maxY - minY));
+    const ox = 230 - (sc * (minX + maxX)) / 2, oy = 118 + (sc * (minY + maxY)) / 2;
+    const map = ([x, y]) => [ox + sc * x, oy - sc * y];
 
+    // Prism base polygon
+    svg.append(el("polygon", {
+      points: poly.map(p => map(p).join(",")).join(" "),
+      fill: "#edf4ef", stroke: "#1c5142", "stroke-width": 1.85, "stroke-linejoin": "round"
+    }));
+
+    // Dashed auxiliary corners
+    for (const dc of dashedCorners || []) {
+      svg.append(el("polyline", {
+        points: dc.map(p => map(p).join(",")).join(" "),
+        fill: "none", stroke: "#7a8d86", "stroke-width": 1.25, "stroke-dasharray": "4 3"
+      }));
+      const mid = map(dc[1]);
+      svg.append(el("circle", {cx: mid[0], cy: mid[1], r: 2.5, fill: "#7a8d86"}));
+    }
+
+    // Shaded window openings (blue for W(a), distinct violet for W*(a))
+    for (const w of windows || []) {
+      svg.append(el("polygon", {
+        points: [w.A, w.B, w.C].map(p => map(p).join(",")).join(" "),
+        fill: w.odd ? "#d5c7f7" : "#8ec0d6", "fill-opacity": 0.76,
+        stroke: w.odd ? "#5e35b1" : "#235b8e", "stroke-width": 1.2
+      }));
+      const mA = map(w.A), mB = map(w.B);
+      svg.append(el("line", {x1: mA[0], y1: mA[1], x2: mB[0], y2: mB[1], stroke: w.odd ? "#5e35b1" : "#235b8e", "stroke-width": 2.4}));
+    }
+
+    // Shaded lateral pyramid footprints + dashed separating band plane AQ_xy (Figure 7b & Figure 8)
+    for (const p of pyramids || []) {
+      svg.append(el("polygon", {
+        points: [p.A, p.B, p.Q].map(pt => map(pt).join(",")).join(" "),
+        fill: "#f5cba0", "fill-opacity": 0.74,
+        stroke: "#a2411a", "stroke-width": 1.2
+      }));
+      const dx = p.Q[0] - p.A[0], dy = p.Q[1] - p.A[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const p1 = map([p.A[0] - 0.55 * len * ux, p.A[1] - 0.55 * len * uy]);
+      const p2 = map([p.Q[0] + 0.55 * len * ux, p.Q[1] + 0.55 * len * uy]);
+      svg.append(el("line", {x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: "#b95124", "stroke-width": 1.2, "stroke-dasharray": "3 2.5"}));
+      const mA = map(p.A), mQ = map(p.Q);
+      svg.append(el("line", {x1: mA[0], y1: mA[1], x2: mQ[0], y2: mQ[1], stroke: "#b95124", "stroke-width": 2.3}));
+    }
+
+    // Base vertices
+    if (poly.length <= 60) {
+      for (const pt of poly) {
+        const m = map(pt);
+        svg.append(el("circle", {cx: m[0], cy: m[1], r: poly.length > 28 ? 1.8 : 2.5, fill: "#193831"}));
+      }
+    }
+
+    // Legend badges inside SVG corner
+    const legendItems = [];
+    if ((windows || []).some(w => !w.odd)) legendItems.push(["#8ec0d6", "#235b8e", "Window W"]);
+    if ((windows || []).some(w => w.odd)) legendItems.push(["#d5c7f7", "#5e35b1", "Odd window W*"]);
+    if ((pyramids || []).length) legendItems.push(["#f5cba0", "#a2411a", "Lateral pyramid + band plane"]);
+    let lx = 12;
+    for (const [fill, stroke, lbl] of legendItems) {
+      svg.append(el("rect", {x: lx, y: 10, width: 10, height: 10, rx: 2, fill, stroke, "stroke-width": 1}));
+      svg.append(el("text", {x: lx + 14, y: 18.5, class: "svg-muted"}, lbl));
+      lx += 18 + lbl.length * 5.6;
+    }
+
+    wrap.append(svg);
+    const cap = document.createElement("figcaption");
+    setMathSubscripts(cap, caption);
+    wrap.append(cap);
+    return wrap;
+  }
+
+  if (plan2d && plan2d.kind === "sphere-pyramid") {
+    const {poly, n, caption} = plan2d;
+    const svg = el("svg", {viewBox: "0 0 420 205", role: "img", "aria-label": `Regular ${n}-gon pyramid plan`});
+    const sc = 76, ox = 210, oy = 103;
+    const map = ([x, y]) => [ox + sc * x, oy - sc * y];
+    svg.append(el("polygon", {
+      points: poly.map(p => map(p).join(",")).join(" "),
+      fill: "#edf4ef", stroke: "#1c5142", "stroke-width": 1.8
+    }));
+    for (const p of poly) {
+      const m = map(p);
+      svg.append(el("line", {x1: ox, y1: oy, x2: m[0], y2: m[1], stroke: "#235b8e", "stroke-width": 1.15}));
+      if (n <= 40) svg.append(el("circle", {cx: m[0], cy: m[1], r: 2.5, fill: "#193831"}));
+    }
+    svg.append(el("circle", {cx: ox, cy: oy, r: 3.5, fill: "#b95124"}));
+    svg.append(el("text", {x: ox + 8, y: oy - 6, class: "svg-label"}, "apex"));
+    wrap.append(svg);
+    const cap = document.createElement("figcaption");
+    setMathSubscripts(cap, caption);
+    wrap.append(cap);
+    return wrap;
+  }
+
+  if (!diagram) return null;
+
+  // 2. Mirror drilling schematic (Figure 6: cross-section & isosceles opening Delta with apex angle 2t)
+  if (diagram.kind === "mirror-drilling") {
+    const {g, v, k} = diagram;
+    const svg = el("svg", {viewBox: "0 0 450 210", role: "img", "aria-label": "Mirror drilling section and opening Δ (Figure 6)"});
+    // Left panel: mirror section
+    svg.append(el("line", {x1: 22, y1: 105, x2: 255, y2: 105, stroke: "#7a8d86", "stroke-width": 1.3, "stroke-dasharray": "5 3"}));
+    svg.append(el("text", {x: 248, y: 98, "text-anchor": "end", class: "svg-muted"}, "mirror σ"));
+    // Tunnel trapezoid in section
+    svg.append(el("polygon", {
+      points: "118,58 164,34 164,176 118,152",
+      fill: "#cfe0ec", "fill-opacity": 0.72, stroke: "#235b8e", "stroke-width": 1.5
+    }));
+    // Face F (upper) and Face G (lower) with shaded inner sides
+    svg.append(el("polygon", {points: "58,89 214,8 219,17 63,98", fill: "#dfe7e1"}));
+    svg.append(el("line", {x1: 58, y1: 89, x2: 118, y2: 58, stroke: "#193831", "stroke-width": 1.8}));
+    svg.append(el("line", {x1: 164, y1: 34, x2: 214, y2: 8, stroke: "#193831", "stroke-width": 1.8}));
+    svg.append(el("polygon", {points: "58,121 214,202 209,210 53,129", fill: "#dfe7e1"}));
+    svg.append(el("line", {x1: 58, y1: 121, x2: 118, y2: 152, stroke: "#193831", "stroke-width": 1.8}));
+    svg.append(el("line", {x1: 164, y1: 176, x2: 214, y2: 202, stroke: "#193831", "stroke-width": 1.8}));
+    // Outward normal arrows (F points up-left outward, G points up-right INWARD side mapped!)
+    svg.append(el("line", {x1: 192, y1: 19, x2: 179, y2: -4 + 8, stroke: "#b95124", "stroke-width": 1.6}));
+    svg.append(el("text", {x: 70, y: 74, class: "svg-label"}, "F"));
+    svg.append(el("text", {x: 70, y: 145, class: "svg-label"}, "G"));
+    svg.append(el("text", {x: 138, y: 38, "text-anchor": "middle", class: "svg-turn"}, "Δ"));
+    svg.append(el("text", {x: 141, y: 185, "text-anchor": "middle", class: "svg-turn"}, "σ(Δ)"));
+    svg.append(el("line", {x1: 141, y1: 76, x2: 141, y2: 126, stroke: "#235b8e", "stroke-width": 1.5}));
+    svg.append(el("polygon", {points: "141,131 137,122 145,122", fill: "#235b8e"}));
+    svg.append(el("text", {x: 148, y: 101, class: "svg-turn"}, "d"));
+
+    // Right panel: isosceles opening Delta in plane of F (apex angle 2t, tan t = (1+2c)/sqrt(3))
+    const ax = 292, ay = 105, bx = 394, by1 = 42, by2 = 168;
+    svg.append(el("polygon", {
+      points: `${ax},${ay} ${bx},${by1} ${bx},${by2}`,
+      fill: "#cfe0ec", "fill-opacity": 0.72, stroke: "#235b8e", "stroke-width": 1.6
+    }));
+    svg.append(el("path", {d: `M ${ax + 26} ${ay - 16} A 30 30 0 0 1 ${ax + 26} ${ay + 16}`, fill: "none", stroke: "#193831", "stroke-width": 1.2}));
+    svg.append(el("text", {x: ax + 42, y: ay + 4, class: "svg-label"}, "2t"));
+    svg.append(el("text", {x: 364, y: 84, class: "svg-turn"}, "Δ ⊂ F"));
+    svg.append(el("line", {x1: 392, y1: 188, x2: 306, y2: 188, stroke: "#b95124", "stroke-width": 1.5}));
+    svg.append(el("polygon", {points: "300,188 309,184 309,192", fill: "#b95124"}));
+    svg.append(el("text", {x: 348, y: 202, "text-anchor": "middle", class: "svg-seam"}, "projection d′ (|d′| = c = 1/√3)"));
+
+    wrap.append(svg);
+    const cap = document.createElement("figcaption");
+    setMathSubscripts(cap, `Figure 6 geometry (Lemma 4.7 & Proposition 4.8): σ maps the outward normal of F to the inward normal of G, so ${k === 1 ? "the oblique tunnel passes" : `each of the k = ${k} oblique tunnels passes`} through the surface (+6 vertices of defect −2π/3, +2 crosscaps), yielding N_${g} with ${v} vertices.`);
+    wrap.append(cap);
+    return wrap;
+  }
+
+  // 3. Fallback local window-arc diagram for large v > 220
   if (diagram.kind === "orientable-g2" || diagram.kind === "orientable-general") {
     const {g, v, K, eta, a, tau} = diagram;
     const svg = el("svg", {viewBox: "0 0 420 225", role: "img"});
-    // Special complete truncated triangle for g=3, K=0 (Figure 4c!)
-    if (diagram.kind === "orientable-general" && g === 3 && K === 0) {
-      svg.setAttribute("aria-label", `Truncated auxiliary triangle for genus 3, ${v} vertices`);
-      const phi0 = eta ? 4.5 * a : 4 * a;
-      const phi1 = 4 * a;
-      const t0 = Math.PI - phi0, t1 = Math.PI - phi1;
-      const angs = [0, t0, t0 + t1, t0 + 2 * t1, t0 + 3 * t1, t0 + 4 * t1];
-      const dirs = angs.map(th => [Math.cos(th), Math.sin(th)]);
-      const L0 = 1.6, S1 = 1.6, L1 = 1.6;
-      const S3 = L0 + 2 * S1 * Math.cos(t0) + 2 * L1 * Math.cos(t0 + t1);
-      const lens = [L0, S1, L1, S3, L1, S1];
-      const pts = [[0, 0]];
-      for (let i = 0; i < 5; i++) pts.push([pts[i][0] + lens[i] * dirs[i][0], pts[i][1] + lens[i] * dirs[i][1]]);
-      // Also compute the 3 dashed auxiliary triangle corners (intersections of spacer lines 5&1, 1&3, 3&5)
-      const intersect = (p1, d1, p2, d2) => {
-        const det = d1[0] * d2[1] - d1[1] * d2[0];
-        const t = ((p2[0] - p1[0]) * d2[1] - (p2[1] - p1[1]) * d2[0]) / det;
-        return [p1[0] + t * d1[0], p1[1] + t * d1[1]];
-      };
-      const tri = [
-        intersect(pts[5], dirs[5], pts[1], dirs[1]),
-        intersect(pts[1], dirs[1], pts[3], dirs[3]),
-        intersect(pts[3], dirs[3], pts[5], dirs[5])
-      ];
-      const all = [...pts, ...tri];
-      const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
-      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-      const sc = Math.min(340 / (maxX - minX), 175 / (maxY - minY));
-      const ox = 210 - sc * (minX + maxX) / 2, oy = 116 + sc * (minY + maxY) / 2;
-      const map = ([x, y]) => [ox + sc * x, oy - sc * y];
-
-      // Auxiliary dashed triangle
-      svg.append(el("polygon", {
-        points: tri.map(p => map(p).join(",")).join(" "),
-        fill: "none", stroke: "#7a8d86", "stroke-width": 1.2, "stroke-dasharray": "4 3"
-      }));
-      // Prism base hexagon
-      svg.append(el("polygon", {
-        points: pts.map(p => map(p).join(",")).join(" "),
-        fill: "#edf4ef", stroke: "#1c5142", "stroke-width": 1.8
-      }));
-      // Shaded triangular openings on sides 0, 2, 4
-      for (const side of [0, 2, 4]) {
-        const A = pts[side], B = pts[(side + 1) % 6];
-        const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
-        const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
-        const nx = -uy, ny = ux;
-        const baseAng = (side === 0 && eta) ? 2 * a : a;
-        const C = [(A[0] + B[0]) / 2 + 0.5 * L * Math.tan(baseAng) * nx, (A[1] + B[1]) / 2 + 0.5 * L * Math.tan(baseAng) * ny];
-        svg.append(el("polygon", {
-          points: [A, B, C].map(p => map(p).join(",")).join(" "),
-          fill: side === 0 && eta ? "#f0b984" : "#8ec0d6", "fill-opacity": 0.65,
-          stroke: "#1c5142", "stroke-width": 1.1
-        }));
-      }
-      const b0 = map([(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2]);
-      svg.append(el("text", {x: b0[0], y: b0[1] + 15, "text-anchor": "middle", class: "svg-label"}, eta ? "W*(a)" : "W(a)"));
-      const b2 = map([(pts[2][0] + pts[3][0]) / 2, (pts[2][1] + pts[3][1]) / 2]);
-      svg.append(el("text", {x: b2[0] + 18, y: b2[1] - 4, "text-anchor": "start", class: "svg-label"}, "W(a)"));
-      const b4 = map([(pts[4][0] + pts[5][0]) / 2, (pts[4][1] + pts[5][1]) / 2]);
-      svg.append(el("text", {x: b4[0] - 18, y: b4[1] - 4, "text-anchor": "end", class: "svg-label"}, "W(a)"));
-      wrap.append(svg);
-      const cap = document.createElement("figcaption");
-      cap.textContent = `Figure 4(c) geometry: truncating the dashed auxiliary triangle (turns ${fractionOfPi(diagram.psiOrdNum, v)}, ${fractionOfPi(diagram.psiOrdNum, v)}, ${fractionOfPi(eta ? diagram.psiOddNum : diagram.psiOrdNum, v)}) gives the hexagonal prism base with ${eta ? "two W(a) and one W*(a)" : "three W(a)"}.`;
-      wrap.append(cap);
-      return wrap;
-    }
-
-    // Draw the Lemma 3.6 window arc (for g=2 apex or general g>=3 window corner!)
     const showOdd = eta === 1;
     const phi = showOdd ? 4.5 * a : 4 * a;
     const nTurns = diagram.kind === "orientable-g2" ? K : (showOdd ? diagram.nOdd : diagram.nOrd);
+    if (nTurns > 512) return null; // Keep large targets as exact text recipes.
     const openAngle = showOdd ? 2 * a : a;
     const psi = 2 * (Math.PI - phi) - nTurns * tau;
     const p = Math.floor(nTurns / 2), q = nTurns - p;
     svg.setAttribute("aria-label", `Window arc of Lemma 3.6 with ${nTurns} clockwise turns`);
 
-    // Build window arc in local coords: AB horizontal from (-1,0) to (1,0), opening above!
     const A = [-1, 0], B = [1, 0];
     const stepLen = nTurns > 0 ? Math.min(0.42, 1.35 / Math.max(1, Math.max(p, q))) : 0;
     const leftPts = [A];
     let cur = A;
     for (let k = 0; k < p; k++) {
-      const dir = Math.PI - (phi + k * tau); //Wait: outward from A!
-      // Check Lemma 3.6: from A draw edges in directions phi, phi+tau, ..., alpha=phi+p*tau?
-      // Wait: in Lemma 3.6, AB goes right (dir 0). Going LEFTWARD from A along the incoming ray:
-      // At A, moving incoming -> A -> B turns CCW by pi - phi, so incoming ray arrives in direction -(pi - phi) = phi - pi,
-      // meaning going OUTWARDS from A goes in direction phi! (Since phi in (pi/2, 3*pi/2) or with turns goes up-left!)
-      // Wait: let's check! If phi < pi/2 (when n > 0), dir phi goes UP-RIGHT, wait: in Lemma 3.6:
-      // "Direct AB horizontally to the right... From A draw p short edges followed by a ray, in successive directions phi, phi+tau, ..., alpha=phi+p*tau. From B use reflected with final direction pi - beta."
-      // Notice: moving from A in direction phi < pi/2 goes UP AND RIGHT (wait: toward the interior? NO! Let's check!).
-      // Look at Lemma 3.6 line 120: "If n=0, phi in (pi/2, 3*pi/2), so the first ray goes strictly to the LEFT of A and the second strictly to the RIGHT of B"!
-      //Wait: direction angle phi in (pi/2, pi) has cos(phi) < 0 (LEFT) and sin(phi) > 0 (UP)!
-      // And when n > 0, phi is small (< pi/2), wait: why does Lemma 3.6 say "from A in directions phi, phi+tau, ..., alpha" where alpha = phi + p*tau < pi?
-      // Because along the chain from the incoming ray TOWARD A: each vertex turns CLOCKWISE by tau (so direction decreases by tau as you walk toward A, meaning walking AWAY from A the direction INCREASES by tau: phi, phi+tau, ...!).
-      // Wait: if phi < pi/2, walking AWAY from A in direction phi goes UP AND RIGHT — OVER AB!! Wait: why doesn't it hit the opening triangle?!
-      // CHECK! The opening triangle on AB has base angle < phi! So the side AC of the triangle leaves A at angle `openAngle < phi`, while the ray leaves A at angle `phi > openAngle`! So the ray stays ABOVE/OUTSIDE the triangle's sloping side, and since alpha + beta = 2*pi - psi > pi, the two final rays DIVERGE as they go upward!!
       const ang = phi + k * tau;
       cur = [cur[0] + stepLen * Math.cos(ang), cur[1] + stepLen * Math.sin(ang)];
       leftPts.push(cur);
@@ -139,82 +233,42 @@ function buildRecipeDiagram(diagram) {
     }
     const beta = phi + q * tau;
     const rightEnd = [cur[0] + rayLen * Math.cos(Math.PI - beta), cur[1] + rayLen * Math.sin(Math.PI - beta)];
-
-    // Opening triangle above AB (base angle openAngle < phi)
     const apex = [0, Math.tan(openAngle)];
 
-    // Auxiliary corner vertex = intersection of the two final ray lines!
-    let cornerPt = null;
-    const dL = [Math.cos(alpha), Math.sin(alpha)];
-    const dR = [Math.cos(Math.PI - beta), Math.sin(Math.PI - beta)];
-    const det = dL[0] * dR[1] - dL[1] * dR[0];
-    if (Math.abs(det) > 1e-4) {
-      const pL = leftPts[leftPts.length - 1], pR = rightPts[rightPts.length - 1];
-      const tInt = ((pR[0] - pL[0]) * dR[1] - (pR[1] - pL[1]) * dR[0]) / det;
-      cornerPt = [pL[0] + tInt * dL[0], pL[1] + tInt * dL[1]];
-    }
-
     const samplePts = [...leftPts, leftEnd, ...rightPts, rightEnd, apex];
-    if (cornerPt && Math.hypot(cornerPt[0], cornerPt[1]) < 6) samplePts.push(cornerPt);
     const xs = samplePts.map(pt => pt[0]), ys = samplePts.map(pt => pt[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const sc = Math.min(340 / Math.max(0.5, maxX - minX), 155 / Math.max(0.5, maxY - minY));
-    const ox = 210 - sc * (minX + maxX) / 2, oy = 115 + sc * (minY + maxY) / 2;
+    const ox = 210 - (sc * (minX + maxX)) / 2, oy = 115 + (sc * (minY + maxY)) / 2;
     const map = ([x, y]) => [ox + sc * x, oy - sc * y];
 
-    // Dashed auxiliary corner
-    if (cornerPt && Math.hypot(cornerPt[0], cornerPt[1]) < 6) {
-      svg.append(el("polyline", {
-        points: [leftEnd, cornerPt, rightEnd].map(pt => map(pt).join(",")).join(" "),
-        fill: "none", stroke: "#7a8d86", "stroke-width": 1.25, "stroke-dasharray": "4 3"
-      }));
-      const cp = map(cornerPt);
-      svg.append(el("circle", {cx: cp[0], cy: cp[1], r: 3, fill: "#7a8d86"}));
-      svg.append(el("text", {x: cp[0], y: cp[1] + (cornerPt[1] < 0 ? 14 : -8), "text-anchor": "middle", class: "svg-muted"}, `corner ψ = ${deg(psi)}`));
-    }
-
-    // Opening triangle
     svg.append(el("polygon", {
       points: [A, B, apex].map(pt => map(pt).join(",")).join(" "),
-      fill: showOdd ? "#f0b984" : "#8ec0d6", "fill-opacity": 0.6,
-      stroke: "#235b8e", "stroke-width": 1.1
+      fill: showOdd ? "#d5c7f7" : "#8ec0d6", "fill-opacity": 0.72,
+      stroke: showOdd ? "#5e35b1" : "#235b8e", "stroke-width": 1.15
     }));
-
-    // Full path of window arc
     const fullPath = [leftEnd, ...leftPts.slice().reverse(), ...rightPts, rightEnd];
     svg.append(el("polyline", {
       points: fullPath.map(pt => map(pt).join(",")).join(" "),
       fill: "none", stroke: "#1c5142", "stroke-width": 2.1, "stroke-linejoin": "round"
     }));
-    // Highlight window side AB
     const mA = map(A), mB = map(B);
     svg.append(el("line", {x1: mA[0], y1: mA[1], x2: mB[0], y2: mB[1], stroke: "#b95124", "stroke-width": 3}));
-    for (const pt of [...leftPts, ...rightPts]) {
-      const m = map(pt);
-      svg.append(el("circle", {cx: m[0], cy: m[1], r: 2.8, fill: "#193831"}));
-    }
-    svg.append(el("text", {x: mA[0] - 9, y: mA[1] + 13, "text-anchor": "end", class: "svg-label"}, "A"));
-    svg.append(el("text", {x: mB[0] + 9, y: mB[1] + 13, "text-anchor": "start", class: "svg-label"}, "B"));
-    const mAp = map(apex);
-    svg.append(el("text", {x: (mA[0] + mB[0]) / 2, y: mA[1] + 24, "text-anchor": "middle", class: "svg-label"},
+    svg.append(el("text", {x: (mA[0] + mB[0]) / 2, y: mA[1] + 22, "text-anchor": "middle", class: "svg-label"},
       (showOdd ? "W*(a), opening 2a = " : "W(a), opening a = ") + deg(openAngle)));
-
     wrap.append(svg);
     const cap = document.createElement("figcaption");
-    if (diagram.kind === "orientable-g2") {
-      cap.textContent = `Window arc replacing the apex (turn 8a = ${deg(8 * a)}) of the isosceles base triangle: side AB (red) carries ${showOdd ? "W*(a)" : "W(a)"}, flanked by p = ${p} and q = ${q} clockwise turns of −2a = −${deg(tau)}.`;
-    } else {
-      cap.textContent = `Lemma 3.6 ${showOdd ? "odd-" : ""}window arc replacing a corner of turn ψ = ${deg(psi)}: side AB (red) with p = ${p}, q = ${q} clockwise turns of −2a = −${deg(tau)}. Turn budget: ${diagram.ordCount}·(${fractionOfPi(diagram.psiOrdNum, v)})${eta ? " + " + fractionOfPi(diagram.psiOddNum, v) : ""}${diagram.remK ? ` − ${diagram.remK}·(${fractionOfPi(4 * (g - 1), v)})` : ""} = 2π.`;
-    }
+    cap.textContent = `Lemma 3.6 window arc (net turn ψ = ${deg(psi)}): side AB flanked by p = ${p} and q = ${q} clockwise turns of −2a = −${deg(tau)} (g = ${g}, v = ${v}).`;
     wrap.append(cap);
     return wrap;
   }
 
+  // 4. Projective plane stacked frusta ledger (Proposition 4.9)
   if (diagram.kind === "rp2-frusta") {
     const {v, q, r} = diagram;
     const svg = el("svg", {viewBox: "0 0 420 225", role: "img", "aria-label": `Frustum stack turning balance for v = ${v}`});
     const layers = [];
-    layers.push({label: `Möbius band M(d)`, topNote: "6 interior vertices (δ = d)", botTurn: "−2d", fill: "#d9eadf", stroke: "#1c5142"});
+    layers.push({label: "Möbius band M(d)", topNote: "6 interior vertices (δ = d)", botTurn: "−2d", fill: "#d9eadf", stroke: "#1c5142"});
     const shownQ = q <= 3 ? Array.from({length: q}, (_, i) => i + 1) : [1, "…", q];
     for (const j of shownQ) {
       if (j === "…") {
@@ -254,55 +308,35 @@ function buildRecipeDiagram(diagram) {
         fill: layer.fill, stroke: layer.stroke, "stroke-width": 1.4
       }));
       svg.append(el("text", {x: cx, y: y + boxH / 2 + 4, "text-anchor": "middle", class: "svg-label"}, layer.label));
-      if (layer.topTurn) {
-        svg.append(el("text", {x: cx + wTop / 2 + 10, y: y + 10, "text-anchor": "start", class: "svg-turn"}, `rim ${layer.topTurn}`));
-      }
-      if (layer.botTurn) {
-        svg.append(el("text", {x: cx + wBot / 2 + 10, y: y + boxH - 2, "text-anchor": "start", class: "svg-muted"}, `rim ${layer.botTurn}`));
-      }
+      if (layer.topTurn) svg.append(el("text", {x: cx + wTop / 2 + 10, y: y + 10, "text-anchor": "start", class: "svg-turn"}, `rim ${layer.topTurn}`));
+      if (layer.botTurn) svg.append(el("text", {x: cx + wBot / 2 + 10, y: y + boxH - 2, "text-anchor": "start", class: "svg-muted"}, `rim ${layer.botTurn}`));
       if (layer.seam) {
         const seamY = y - 2;
         svg.append(el("line", {x1: cx - wTop / 2 - 14, y1: seamY, x2: cx - wTop / 2 - 2, y2: seamY, stroke: "#b95124", "stroke-width": 1.1, "stroke-dasharray": "2 2"}));
         svg.append(el("text", {x: cx - wTop / 2 - 18, y: seamY + 3, "text-anchor": "end", class: "svg-seam"}, layer.seam));
       }
-      if (layer.botNote) {
-        svg.append(el("text", {x: cx, y: y + boxH + 14, "text-anchor": "middle", class: "svg-muted"}, layer.botNote));
-      }
+      if (layer.botNote) svg.append(el("text", {x: cx, y: y + boxH + 14, "text-anchor": "middle", class: "svg-muted"}, layer.botNote));
       y += rowH + 2;
     });
     wrap.append(svg);
     const cap = document.createElement("figcaption");
-    cap.textContent = `Proposition 4.7 turning ledger for v = 9 + 3·${q} + ${r} = ${v} with d = ${fractionOfPi(2, v)}: each frustum adds 3 vertices and shifts rim turning by −d.`;
+    cap.textContent = `Proposition 4.9 turning ledger for v = 9 + 3·${q} + ${r} = ${v} with d = ${fractionOfPi(2, v)}: each frustum adds 3 vertices and shifts rim turning by −d.`;
     wrap.append(cap);
     return wrap;
   }
 
+  // 5. Fallback local Figure 7(b) lateral pyramid plan when v > 220
   if (diagram.kind === "nonorientable-pyramid") {
-    const {g, v, R, K, d, c0, c1, F0, F1, w0, w1} = diagram;
-    const c = R ? c1 : c0;
-    const w = R ? w1 : w0;
-    const F = R ? F1 : F0;
-    const turnA = 5 * c, turnB = c + d;
-    const intA = Math.PI - turnA; // acute! (< pi/2)
+    const {R, d, c0, c1, F0, F1, w0, w1} = diagram;
+    const c = R ? c1 : c0, w = R ? w1 : w0, F = R ? F1 : F0;
+    const turnA = 5 * c, turnB = c + d, intA = Math.PI - turnA;
     const pPyr = Math.sqrt(3 - (w * w) / 4);
-    const svg = el("svg", {viewBox: "0 0 420 225", role: "img", "aria-label": "Plan view of lateral pyramid and band plane (Figure 6b)"});
-
-    // Place A = (0, 0), B = (w, 0) horizontal; prism interior ABOVE y = 0; pyramid apex Q_xy at (w/2, -pPyr) BELOW!
+    const svg = el("svg", {viewBox: "0 0 420 225", role: "img", "aria-label": "Plan view of lateral pyramid and band plane (Figure 7b)"});
     const A = [0, 0], B = [w, 0], Q = [w / 2, -pPyr];
-    // Incoming prism side into A makes interior angle intA with AB (going UP and RIGHT from A since intA < pi/2!)
     const inDir = [Math.cos(intA), Math.sin(intA)];
-    // Outgoing prism side from B turns CCW by turnB (going UP and RIGHT from B at angle turnB)
     const outDir = [Math.cos(turnB), Math.sin(turnB)];
     const prevPt = [A[0] + 1.9 * inDir[0], A[1] + 1.9 * inDir[1]];
     const nextPt = [B[0] + 1.9 * outDir[0], B[1] + 1.9 * outDir[1]];
-    // Intersection of dashed lines (corner of turn F_r!)
-    const det = inDir[0] * outDir[1] - inDir[1] * outDir[0];
-    let corner = null;
-    if (Math.abs(det) > 1e-4) {
-      const tC = ((B[0] - A[0]) * outDir[1] - (B[1] - A[1]) * outDir[0]) / det;
-      corner = [A[0] + tC * inDir[0], A[1] + tC * inDir[1]];
-    }
-    // Line of vertical plane A+A-Q passes through A and Q!
     const aqLen = Math.hypot(Q[0] - A[0], Q[1] - A[1]);
     const aqU = [(Q[0] - A[0]) / aqLen, (Q[1] - A[1]) / aqLen];
     const planeBack = [A[0] - 1.5 * aqU[0], A[1] - 1.5 * aqU[1]];
@@ -313,53 +347,32 @@ function buildRecipeDiagram(diagram) {
     const minX = Math.min(...xs) - 0.5, maxX = Math.max(...xs) + 0.5;
     const minY = Math.min(...ys) - 0.3, maxY = Math.max(...ys) + 0.3;
     const sc = Math.min(360 / (maxX - minX), 185 / (maxY - minY));
-    const ox = 210 - sc * (minX + maxX) / 2, oy = 114 + sc * (minY + maxY) / 2;
+    const ox = 210 - (sc * (minX + maxX)) / 2, oy = 114 + (sc * (minY + maxY)) / 2;
     const map = ([x, y]) => [ox + sc * x, oy - sc * y];
 
-    // Shade band half-plane (left of AQ, away from B!)
-    const leftN = [-aqU[1], aqU[0]]; // check side opposite B: dot(B-A, leftN)
+    const leftN = [-aqU[1], aqU[0]];
     const bandSign = (B[0] * leftN[0] + B[1] * leftN[1]) > 0 ? -1 : 1;
     const bOff = [bandSign * leftN[0] * 1.4, bandSign * leftN[1] * 1.4];
     svg.append(el("polygon", {
       points: [planeBack, planeFwd, [planeFwd[0] + bOff[0], planeFwd[1] + bOff[1]], [planeBack[0] + bOff[0], planeBack[1] + bOff[1]]].map(p => map(p).join(",")).join(" "),
       fill: "#f7e3c6", "fill-opacity": 0.42
     }));
-
-    // Prism local region (above AB, to the left of A->B)
-    svg.append(el("polygon", {
-      points: [prevPt, A, B, nextPt].map(p => map(p).join(",")).join(" "),
-      fill: "#d9eadf", "fill-opacity": 0.65
-    }));
-    // Pyramid footprint triangle A-B-Q
-    svg.append(el("polygon", {
-      points: [A, B, Q].map(p => map(p).join(",")).join(" "),
-      fill: "#cfe0ec", "fill-opacity": 0.6, stroke: "#235b8e", "stroke-width": 1.2
-    }));
-    // Prism boundary polyline
-    svg.append(el("polyline", {
-      points: [prevPt, A, B, nextPt].map(p => map(p).join(",")).join(" "),
-      fill: "none", stroke: "#1c5142", "stroke-width": 2
-    }));
-    // Separating vertical plane A+A-Q
+    svg.append(el("polygon", {points: [prevPt, A, B, nextPt].map(p => map(p).join(",")).join(" "), fill: "#d9eadf", "fill-opacity": 0.65}));
+    svg.append(el("polygon", {points: [A, B, Q].map(p => map(p).join(",")).join(" "), fill: "#cfe0ec", "fill-opacity": 0.6, stroke: "#235b8e", "stroke-width": 1.2}));
+    svg.append(el("polyline", {points: [prevPt, A, B, nextPt].map(p => map(p).join(",")).join(" "), fill: "none", stroke: "#1c5142", "stroke-width": 2}));
     const p1 = map(planeBack), p2 = map(planeFwd);
     svg.append(el("line", {x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: "#b95124", "stroke-width": 1.6, "stroke-dasharray": "5 3"}));
-    // Highlight face edge A-Q that receives band
     const mA = map(A), mB = map(B), mQ = map(Q);
     svg.append(el("line", {x1: mA[0], y1: mA[1], x2: mQ[0], y2: mQ[1], stroke: "#b95124", "stroke-width": 2.8}));
-    for (const [pt, lbl, dx, dy] of [[mA, "A", -11, 3], [mB, "B", 11, 4], [mQ, "Q_xy", 8, 13]]) {
+    for (const [pt, lbl, subLbl, dx, dy] of [[mA, "A", null, -11, 3], [mB, "B", null, 11, 4], [mQ, "Q", "xy", 8, 13]]) {
       svg.append(el("circle", {cx: pt[0], cy: pt[1], r: 3.2, fill: "#193831"}));
-      svg.append(el("text", {x: pt[0] + dx, y: pt[1] + dy, "text-anchor": "middle", class: "svg-label"}, lbl));
+      const tNode = el("text", {x: pt[0] + dx, y: pt[1] + dy, "text-anchor": "middle", class: "svg-label"}, lbl);
+      if (subLbl) tNode.append(el("tspan", {dy: 2.5, "font-size": "8px"}, subLbl));
+      svg.append(tNode);
     }
-    const prismLbl = map([(prevPt[0] + B[0]) / 2 + 0.1, (prevPt[1] + A[1]) / 2 + 0.1]);
-    svg.append(el("text", {x: prismLbl[0], y: prismLbl[1], "text-anchor": "middle", class: "svg-label"}, `Prism (B-side)`));
-    const bandLbl = map([A[0] + 0.7 * bOff[0], A[1] + 0.7 * bOff[1] - 0.25]);
-    svg.append(el("text", {x: bandLbl[0], y: bandLbl[1], "text-anchor": "middle", class: "svg-seam"}, R ? "Frustum + M(d)" : "Band M(d) side"));
-    svg.append(el("text", {x: mA[0] + 22, y: mA[1] - 12, "text-anchor": "start", class: "svg-muted"}, `π − 5c = ${deg(intA)} < 90°`));
-    svg.append(el("text", {x: mB[0] + 12, y: mB[1] - 14, "text-anchor": "start", class: "svg-muted"}, `turn ${deg(turnB)}`));
-
     wrap.append(svg);
     const cap = document.createElement("figcaption");
-    cap.textContent = `Figure 6(b) plan view (${R ? "side with r = 1 frustum" : "r = 0 side"}): interior angle π − 5c = ${deg(intA)} is acute, so the prism stays strictly on the B-side of plane A⁺A⁻Q (dashed red) while the band attaches on the opposite side. Total corner turn F = ${deg(F)}.`;
+    setMathSubscripts(cap, `Figure 7(b) plan view: ∠BAQ_xy < 5c keeps the prism locally on the B-side of plane A⁺A⁻Q (dashed red) while the band attaches on the opposite side. Total corner turn F = ${deg(F)}.`);
     wrap.append(cap);
     return wrap;
   }
@@ -367,10 +380,9 @@ function buildRecipeDiagram(diagram) {
 }
 
 // Lookup by surface invariants. Only locally injective realisations count as CCPs.
-function createTargetFinder({models, routes, modelTitle, openModel, openRoute}) {
+function createTargetFinder({models, routes, modelTitle, openModel, openRoute, openSynthesized}) {
   const el = id => document.getElementById(id);
   const genus = el("target-genus"), vertices = el("target-vertices"), impl = el("target-impl");
-  // Orientability is a pair of radio buttons; this object gives it the interface of a select.
   const orientationInputs = [...document.querySelectorAll('input[name="target-orientation"]')];
   const orientation = {
     get value() { return orientationInputs.find(input => input.checked)?.value || "orientable"; },
@@ -384,7 +396,7 @@ function createTargetFinder({models, routes, modelTitle, openModel, openRoute}) 
     .filter(stage => !stage.model.isPiece && Number.isFinite(stage.model.expected_defect)));
 
   function lowerBound(orientable, g) {
-    // Table 2 of §5 (exact minima and strengthened small-genus lower bounds).
+    // Table 2 & Corollary 5.2 of §5 (exact minima and strengthened small-genus lower bounds).
     const small = orientable ? [4, 8, 10, 10, 11, 12, 13, 13] : [0, 9, 9, 9, 9, 10, 10, 10];
     if (g < small.length) return small[g];
     return Math.ceil((7 + Math.sqrt(1 + (orientable ? 48 : 24) * g)) / 2);
@@ -418,12 +430,14 @@ function createTargetFinder({models, routes, modelTitle, openModel, openRoute}) 
     const parent = el("target-suggestions");
     parent.replaceChildren();
     const counts = constructedCounts(orientable, g);
-    const spectrumStart = orientable ? (g === 0 ? 4 : g === 1 ? 9 : 8 * g) : (g === 1 ? 9 : g === 2 ? 15 : 36 * (g - 2));
+    const spectrumStart = orientable
+      ? (g === 0 ? 4 : g === 1 ? 8 : 8 * g)
+      : nonorientableSpectrumMin(g);
     for (const nearby of [v - 1, v + 1, spectrumStart, spectrumStart + 1]) {
       if (exactCount(nearby) && nearby >= spectrumStart) counts.add(nearby);
     }
     counts.delete(v);
-    const nearest = [...counts].sort((a, b) => Math.abs(a - v) - Math.abs(b - v) || a - b).slice(0, 5).sort((a, b) => a - b);
+    const nearest = [...counts].sort((a, b) => Math.abs(a - v) - Math.abs(b - v) || a - b).slice(0, 6).sort((a, b) => a - b);
     if (!nearest.length) return;
     const caption = document.createElement("p");
     caption.textContent = "Other constructed vertex counts";
@@ -445,31 +459,31 @@ function createTargetFinder({models, routes, modelTitle, openModel, openRoute}) 
     button.className = "act" + (host.children.length ? "" : " primary");
     button.title = kind === "steps" ? "Open in Constructions" : "Open in Models";
     button.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${kind === "steps" ? "i-steps" : "i-model"}"/></svg>`;
-    const label_ = document.createElement("span");
-    label_.textContent = label;
-    button.append(label_);
+    const labelNode = document.createElement("span");
+    labelNode.textContent = label;
+    button.append(labelNode);
     button.onclick = fn;
     host.append(button);
   }
 
-  function showResult({status, title, message = "", steps = [], reference = "", source, diagram = null}) {
+  function showResult({status, title, message = "", steps = [], reference = "", source, diagram = null, plan2d = null}) {
     el("target-status").textContent = status;
-    el("recipe-title").textContent = title;
-    el("target-message").textContent = message;
+    setMathSubscripts(el("recipe-title"), title);
+    setMathSubscripts(el("target-message"), message);
     el("target-message").hidden = !message;
     const diagramHost = el("target-diagram");
     if (diagramHost) {
       diagramHost.replaceChildren();
-      const fig = buildRecipeDiagram(diagram);
+      const fig = buildRecipeDiagram(diagram, plan2d);
       if (fig) diagramHost.append(fig);
       diagramHost.hidden = !fig;
     }
     el("target-steps").replaceChildren(...steps.map(instruction => {
       const li = document.createElement("li");
-      li.textContent = instruction;
+      setMathSubscripts(li, instruction);
       return li;
     }));
-    el("target-reference").textContent = reference;
+    setMathSubscripts(el("target-reference"), reference);
     if (source) {
       const link = document.createElement("a");
       link.href = source.url;
@@ -482,9 +496,10 @@ function createTargetFinder({models, routes, modelTitle, openModel, openRoute}) 
   function update(save = false) {
     const orientable = orientation.value === "orientable", g = genus.valueAsNumber, v = vertices.valueAsNumber;
     genus.min = orientable ? "0" : "1";
-    el("genus-meaning").textContent = orientable
-      ? "For an orientable surface, g counts handles (χ = 2 − 2g). Theorem 1.2(i) realises every v ≥ 8g for g ≥ 2."
-      : "For a non-orientable surface, g counts crosscaps (χ = 2 − g). Theorem 1.2(ii) realises every v ≥ 36(g − 2) for g ≥ 3.";
+    const nonoriSpec = !orientable && Number.isInteger(g) && g >= 3 ? nonorientableSpectrumMin(g) : null;
+    setMathSubscripts(el("genus-meaning"), orientable
+      ? "For an orientable surface, g counts handles (χ = 2 − 2g). Theorem 1.2(i) realises every v ≥ 8g for g ≥ 2 (and every v ≥ 4 on S²). On T² every v ≥ 8 is possible (§1)."
+      : `For a non-orientable surface N_g, g counts crosscaps (χ = 2 − g). ${g === 1 ? "Every v ≥ 9 occurs on the projective plane (Proposition 4.9)." : g === 2 ? "The flat Klein bottle admits every v ≥ 15 (§1, Corollary 4.3). Its minimum lies between 9 and 15." : `Theorem 1.2(ii) gives every v ≥ 11g for g ≥ 3${nonoriSpec ? ` (the §4.3 proof realises every v ≥ ${nonoriSpec} for N_${g})` : ""}.`}`);
     el("target-actions").replaceChildren();
     el("target-suggestions").replaceChildren();
     const validG = exactCount(g) && g >= Number(genus.min);
@@ -515,7 +530,7 @@ function createTargetFinder({models, routes, modelTitle, openModel, openRoute}) 
     if (v < min) {
       showResult({status: "Vertex lower bound", title: "Too few vertices",
         message: "A " + (orientable ? "genus-" + g + " embedded orientable" : "genus-" + g + " immersed non-orientable") +
-          " CCP requires at least " + min + " vertices by Proposition 5.2 and Table 2 of the paper.", reference: "§5 · Vertex bounds, Table 2"});
+          " CCP requires at least " + min + " vertices by Corollary 5.2 and Table 2 of the paper.", reference: "§5 · Vertex bounds, Corollary 5.2, Table 2"});
       return;
     }
 
@@ -525,11 +540,18 @@ function createTargetFinder({models, routes, modelTitle, openModel, openRoute}) 
     matches.sort((a, b) => b.index - a.index);
     const animated = matches[0];
 
-    const useLegacy = impl && impl.value === "legacy";
+    let useLegacy = impl?.value === "legacy";
     let recipe = useLegacy
       ? (orientable ? orientableRecipeLegacy(g, v) : nonorientableRecipeLegacy(g, v))
       : (orientable ? orientableRecipe(g, v) : nonorientableRecipe(g, v));
-    if (!recipe && animated && !useLegacy) {
+    // Failure of an earlier algorithm says nothing about existence.
+    let fallback = false;
+    if (!recipe && useLegacy) {
+      recipe = orientable ? orientableRecipe(g, v) : nonorientableRecipe(g, v);
+      fallback = !!recipe || !!animated || meshes.length > 0;
+      useLegacy = false;
+    }
+    if (!recipe && animated) {
       recipe = {
         title: animated.route.title,
         steps: animated.route.steps.slice(0, animated.index + 1).map(s => s.description),
@@ -544,21 +566,39 @@ function createTargetFinder({models, routes, modelTitle, openModel, openRoute}) 
           "Take the " + v + " indexed vertices in the coordinate data for " + modelTitle(model) + ".",
           "Join the vertices of each listed face in cyclic order by straight edges, and fill the resulting planar polygon."
         ],
-        reference: "Companion collection · Original polygon coordinates and face cycles"
+        reference: model.source || "Companion collection · Original polygon coordinates and face cycles"
       };
     }
     if (!recipe) {
-      const threshold = orientable ? 8 * g : 36 * (g - 2);
+      const threshold = orientable ? 8 * g : nonorientableSpectrumMin(g);
       const open = g === 2 && ((orientable && v <= 15) || (!orientable && v <= 14));
       const message = open
         ? "The paper leaves this count open (unresolved range: " + (orientable ? "10–15 vertices for orientable genus 2)." : "9–14 vertices for the Klein bottle).")
-        : `This count lies in the intermediate range below the Theorem 1.2 threshold (${threshold} vertices). Whether it occurs is not settled by the general spectrum theorem; try ${threshold} or one of the other constructed counts.`;
-      showResult({status: open ? "Open in the paper" : "Below general spectrum threshold",
-        title: "No construction indexed for this count", message, reference: "§1 Theorem 1.2 · §5 Vertex bounds, Table 2"});
+        : `This count is below the range covered by the general construction (${threshold} vertices${!orientable ? `, Theorem 1.2(ii) uniform bound ${11 * g}` : ""}). Try ${threshold} or one of the constructed upper-bound counts suggested on the left.`;
+      showResult({status: open ? "Open in the paper" : "Unresolved intermediate count",
+        title: "No construction listed for this count", message, reference: "§1 Theorems 1.2–1.3 · §5 Vertex bounds, Table 2"});
       return;
     }
 
-    showResult({status: (orientable ? "Embedded" : "Immersed") + " CCP · " + v + " vertices" + (useLegacy ? " · Previous" : ""), ...recipe});
+    // The previous recipes do not use the current solver.
+    const synth = !useLegacy && typeof Constructions !== "undefined" && Constructions.synthesize
+      ? Constructions.synthesize(orientable, g, v)
+      : null;
+
+    const notes = [];
+    if (fallback) notes.push("The previous method does not cover this count. Showing the current construction.");
+    if (!meshes.length && !animated && !synth?.model) {
+      notes.push(v > Constructions.maxLiveVertices
+        ? `Live 3D generation is limited to ${Constructions.maxLiveVertices} vertices. The construction below still applies.`
+        : "This recipe has no 3D preview in the selected implementation.");
+    }
+    showResult({
+      message: notes.join(" "),
+      status: (orientable ? "Embedded" : "Immersed") + " CCP · " + v + " vertices" + (useLegacy ? " · Previous" : ""),
+      ...recipe,
+      plan2d: synth?.plan2d || null
+    });
+
     if (animated) {
       action("steps", "Step through: " + animated.route.title, () => openRoute(animated.route, animated.index, useLegacy ? "legacy" : "current"));
     }
@@ -567,6 +607,9 @@ function createTargetFinder({models, routes, modelTitle, openModel, openRoute}) 
       if (shownNames.has(model.name)) continue;
       shownNames.add(model.name);
       action("model", "View model: " + modelTitle(model), () => openModel(model));
+    }
+    if (!meshes.length && synth?.model && openSynthesized) {
+      action("model", `Build & inspect 3D surface (${v} vertices)`, () => openSynthesized(synth.model));
     }
   }
 

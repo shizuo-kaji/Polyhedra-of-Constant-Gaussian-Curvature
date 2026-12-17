@@ -685,7 +685,7 @@
   "expected_vertices": 64,
   "expected_defect": -1.3744467859455345,
   "construction": "A prism with windows (8g vertices)",
-  "source": "main.tex: Theorem thm:windows (i)",
+  "source": "main.tex: §3.2 Lemma 3.3, Theorem 3.4, Figure 2",
   "parameters": {
     "a": 0.6872233929727672,
     "R": 5.027339492125848,

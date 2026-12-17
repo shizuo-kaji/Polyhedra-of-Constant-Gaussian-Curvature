@@ -1,53 +1,56 @@
 {
-  "vertices": 80483,
-  "triangles": 160954,
-  "edges": 241431,
+  "vertices": 35583,
+  "triangles": 71158,
+  "edges": 106737,
   "closed": true,
   "manifold_vertex_links": true,
   "consistent_winding": true,
-  "boundary_components": 5,
+  "boundary_components": 8,
   "positive_boundary_components": 1,
-  "cavity_boundary_components": 4,
+  "cavity_boundary_components": 7,
   "shell_volumes_mm3": [
-    84399.96041528854,
-    -3890.380275412693,
-    -27276.47554951712,
-    -3892.3097268730608,
-    -3892.228553774578
+    32422.86436154327,
+    -4398.157105262239,
+    -360.82934094319666,
+    -32.672293425674034,
+    -361.07166908055797,
+    -361.7946507279173,
+    -33.17349042442316,
+    -33.41351187672434
   ],
-  "signed_volume_mm3": 45448.566309710695,
+  "signed_volume_mm3": 26841.752299804357,
   "method": "unsigned triangle distance union; Lewiner marching cubes",
   "source_size_mm": 80.0,
-  "source_scale": 33.202771680975395,
+  "source_scale": 5.606815379563792,
   "source_center": [
-    -2.220446049250313e-16,
-    0.2625319649651409,
-    0.717031733410094
+    -1.3322676295501878e-15,
+    0.9487291450715638,
+    1.125
   ],
   "thickness_mm": 2.4,
   "pitch_mm": 0.8,
-  "effective_thickness_mm": 2.4,
-  "isosurface_level_relative_adjustment": 0.0,
+  "effective_thickness_mm": 2.400018310477026,
+  "isosurface_level_relative_adjustment": 1.52587890625e-05,
   "grid_shape": [
+    107,
     108,
-    102,
-    68
+    24
   ],
   "extent_mm": [
-    82.20722198486328,
-    77.12603759765625,
-    49.94548988342285
+    80.75126647949219,
+    82.24039459228516,
+    14.931081295013428
   ],
   "source_vertices": 9,
   "source_triangles": 16,
   "preserves_source_vertex_counts_and_defects": false,
-  "subvoxel_cavities_filled": 6,
-  "subvoxel_cavities_filled_mm3": 0.02297320669601747,
-  "elapsed_seconds": 0.85,
-  "float32_welded_vertices": 1,
+  "subvoxel_cavities_filled": 3,
+  "subvoxel_cavities_filled_mm3": 0.0036690844769665483,
+  "elapsed_seconds": 0.523,
+  "float32_welded_vertices": 0,
   "float32_collapsed_triangles_removed": 0,
-  "float32_coincident_triangles_removed": 4,
+  "float32_coincident_triangles_removed": 0,
   "source_model": "immersed_nonorientable_g1_v9_projective_plane",
-  "source_stl_sha256": "03038ededbc72d2d9b5551a4a35ab21b66e47a54be1cb34a0e8825b239010472",
-  "sha256": "a176a4fea2f8751b706bd3f7c51a98d4f8d8091783f8f20b8eafe8fbb98db687"
+  "source_stl_sha256": "de88c1f2fe2fdc280977b40bd1d21d7a995634d65458ab75f15f839a7311f3a0",
+  "sha256": "1f89221727793a9bd3d8791c9857b9745e35efb583d16efe9961c9eccb19e13c"
 }

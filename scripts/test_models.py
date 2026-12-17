@@ -14,12 +14,19 @@ import unittest
 
 import numpy as np
 
-from embedded_models import (build_historical_cube, build_models as embedded_models,
+from embedded_models import (build_historical_cube, build_leopold_drilling,
+                             build_models as embedded_models,
+                             build_orientable_spectrum, build_sphere_pyramid,
                              build_tetrahedron)
-from immersed_models import build_models as immersed_models, build_immersed
+from immersed_models import (build_face_crosscaps, build_immersed,
+                             build_mirror_drilling,
+                             build_models as immersed_models,
+                             build_nonorientable_spectrum,
+                             build_projective_spectrum)
 from singular_models import build_models as singular_models
 from mesh_geometry import (check_vertex_links, edge_incidence, orient_faces,
-                           prepare_model, read_stl, stl_surface, triangle_defects,
+                           prepare_model, read_stl, spherical_link_is_simple,
+                           stl_surface, triangle_defects,
                            triangle_mesh_report, triangulate_face, write_stl)
 from generate_models import main as generate, verify_export
 
@@ -167,6 +174,45 @@ class ModelGeometryTests(unittest.TestCase):
         # The old STL used c=1/6, beyond the valid uncollapsed range.
         with self.assertRaises(ValueError):
             build_historical_cube(b=0.5, c=1 / 6)
+
+    def test_local_injectivity_distinguishes_immersed_from_singular_models(self):
+        for raw in self.raw:
+            with self.subTest(model=raw["name"]):
+                model, _ = self.prepared[raw["name"]]
+                is_simple, _ = spherical_link_is_simple(model["vertices"], model["triangles"])
+                if raw["name"].startswith("singular_"):
+                    self.assertFalse(is_simple)
+                else:
+                    self.assertTrue(is_simple)
+
+    def test_paper_parametric_families_and_edge_cases(self):
+        cases = [
+            build_sphere_pyramid(7),
+            build_leopold_drilling(7),
+            build_orientable_spectrum(3, 26),
+            build_orientable_spectrum(4, 35),
+            build_orientable_spectrum(8, 65),
+            build_orientable_spectrum(10, 81),
+            build_projective_spectrum(10),
+            build_projective_spectrum(11),
+            build_projective_spectrum(218),  # long stack and two-vertex cap
+            build_projective_spectrum(219),
+            build_projective_spectrum(220),
+            build_face_crosscaps(6),
+            build_mirror_drilling(12),
+            build_nonorientable_spectrum(3, 22),
+            build_nonorientable_spectrum(5, 31),
+            build_nonorientable_spectrum(6, 40),
+            build_nonorientable_spectrum(7, 52),
+            build_nonorientable_spectrum(8, 61),
+            build_nonorientable_spectrum(10, 81),
+        ]
+        for raw in cases:
+            with self.subTest(model=raw["name"]):
+                model, report = prepare_model(raw)
+                self.assertTrue(report["closed_abstract_surface"])
+                is_simple, bad_vertex = spherical_link_is_simple(model["vertices"], model["triangles"])
+                self.assertTrue(is_simple, (raw["name"], bad_vertex))
 
     def test_legacy_mobius_band_models_remain_valid(self):
         for genus in range(1, 7):

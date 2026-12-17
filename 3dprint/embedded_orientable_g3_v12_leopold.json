@@ -1,0 +1,21 @@
+{
+  "method": "Uniformly scaled embedded solid boundary; no thickening",
+  "size_mm": 80.0,
+  "scale": 6.666666666666667,
+  "vertices": 12,
+  "triangles": 32,
+  "edges": 48,
+  "closed": true,
+  "manifold_vertex_links": true,
+  "consistent_winding": true,
+  "boundary_components": 1,
+  "positive_boundary_components": 1,
+  "cavity_boundary_components": 0,
+  "shell_volumes_mm3": [
+    78617.28205739717
+  ],
+  "signed_volume_mm3": 78617.28205739715,
+  "source_model": "embedded_orientable_g3_v12_leopold",
+  "source_stl_sha256": "bb7e2ced25776c071e5c027bca022da7222edddbcbc297d3da4d260fb3c03d83",
+  "sha256": "29cadefac8ea4124e7852e38246a612297dbff758cc040ec2200a15e11370295"
+}

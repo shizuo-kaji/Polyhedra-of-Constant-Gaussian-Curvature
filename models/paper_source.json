@@ -1,15 +1,17 @@
 {
   "title": "Polyhedra of Constant Gaussian Curvature",
-  "snapshot_date": "2026-11-18",
-  "source": "Local manuscript and supplement; generators do not depend on these files at runtime",
+  "snapshot_date": "2026-12-17",
+  "source": "The revised manuscript. The generators do not depend on these files at runtime.",
   "sha256": {
-    "main.tex": "d2fcc9bd9e0cec1701c0ebf03f0a735aebd7c21dd865f479d4d7be70ff662e3f",
-    "supplement.tex": "ed3da2ffd21e0763633d76fe406a28384b9fb9bd1b6946ce230cb71bae26cb64",
-    "sections/central-handle.tex": "72d660ea5578486518cd834e7a17f7e6b32a9f21a8e3f201b424fc0f3ca8e42d",
-    "sections/immersion.tex": "31750d03e7642c31bc87acfb132da73285450f856064acc82df88e468d6df289",
-    "sections/singular-realisations.tex": "9d1d6afa2a885ef09bd01264d2fc3ffdf863292a94c1b9eeaef919b76766d4ae",
-    "sections/embedded-details.tex": "dfb01595d426eb68c8e8f1147a6ab656f350c3a189593d85a05b442c55798372",
-    "sections/torus-embedding.tex": "49bfd1ec841a7fb02bfbb61d691c2337efbe4c90ceaaa6a9d645798e1f2b96bf",
-    "sections/supplemental/singular-details.tex": "b1316c5f13ffe741cc181e0853cc4122eb0e0de9da6c8418d19039110708ed90"
+    "main.tex": "5fe52a131f602a400031d36794818e09f7e4bd4789475587338f4c9e007588b6",
+    "macros.tex": "9ce231f35dc956c26ecd24e59a8ad69bbc2d14fd40a5a4d9feddf18f99ab535f",
+    "sections/drilling.tex": "f3f8e42d237860e745202201d4deea016396a7ff70181cc69b7f4d234250952c",
+    "sections/even-counts.tex": "c9f23d6b28bd15dacb82ad805fdf9d9edcd29f3b8ce0caca9ef8f7147202c8b4",
+    "sections/immersion.tex": "0572ced93361a6a0af67b5a543a13faeef20a503f8f83a657b1bb4c2f78bd75a",
+    "sections/nonorientable-counts.tex": "b7b5cb35a94379624485a0abc47858bd4205374532bcd0fa909a0a3b3805ffa9",
+    "sections/vertex-bounds.tex": "10cf55fc9e4aca80172ab7f4024eb2920f1ed2fe51aaf0f3af445daa7ecd5638",
+    "sections/band-realisation.tex": "51a4833abef1a2434388a6d547e5737c3244fc11f9a9f15fab0e3ed30c2446a4",
+    "sections/torus-embedding.tex": "6bc7e996b0fab8b871a479314da7519770eb0bd8048110fde0b0564bcc931715",
+    "sections/singular-realisations.tex": "8f740994d6c3ad305e52b22f5e1ef45c60d858268a49d1f18d4e7606259d3606"
   }
 }

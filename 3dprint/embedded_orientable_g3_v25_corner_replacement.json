@@ -1,0 +1,21 @@
+{
+  "method": "Uniformly scaled embedded solid boundary; no thickening",
+  "size_mm": 80.0,
+  "scale": 22.578471359397692,
+  "vertices": 25,
+  "triangles": 58,
+  "edges": 87,
+  "closed": true,
+  "manifold_vertex_links": true,
+  "consistent_winding": true,
+  "boundary_components": 1,
+  "positive_boundary_components": 1,
+  "cavity_boundary_components": 0,
+  "shell_volumes_mm3": [
+    169392.0200444896
+  ],
+  "signed_volume_mm3": 169392.0200444896,
+  "source_model": "embedded_orientable_g3_v25_corner_replacement",
+  "source_stl_sha256": "bd9385dbd5b7d5e286541dbb49b615d31b813d51089bb6e46da13a2a1c09d5db",
+  "sha256": "d9ac2c4abf6a3798ba214740b464633d0922ba2cd7a770b27136298a46a40dd6"
+}

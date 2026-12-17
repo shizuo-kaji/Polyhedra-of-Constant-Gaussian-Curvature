@@ -474,8 +474,8 @@
   "genus": 7,
   "expected_vertices": 42,
   "expected_defect": -1.7951958020513104,
-  "construction": "A prism with windows (6g vertices, shared vertices)",
-  "source": "main.tex: Theorem thm:windows (ii)",
+  "construction": "A prism with windows (6g vertices, shared vertices; companion)",
+  "source": "Companion collection: adjacent windows sharing prism vertices",
   "parameters": {
     "a": 0.8975979010256552,
     "R": 2.076521396572337,

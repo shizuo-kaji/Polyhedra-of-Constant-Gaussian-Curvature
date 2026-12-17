@@ -1,0 +1,69 @@
+{
+  "name": "embedded_orientable_g0_v5_pyramid",
+  "vertices": [
+    [
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      6.123233995736766e-17,
+      1.0,
+      0.0
+    ],
+    [
+      -1.0,
+      1.2246467991473532e-16,
+      0.0
+    ],
+    [
+      -1.8369701987210297e-16,
+      -1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.1941189212802852
+    ]
+  ],
+  "faces": [
+    [
+      3,
+      2,
+      1,
+      0
+    ],
+    [
+      0,
+      1,
+      4
+    ],
+    [
+      1,
+      2,
+      4
+    ],
+    [
+      2,
+      3,
+      4
+    ],
+    [
+      3,
+      0,
+      4
+    ]
+  ],
+  "orientable": true,
+  "genus": 0,
+  "expected_vertices": 5,
+  "expected_defect": 2.5132741228718345,
+  "construction": "Right pyramid over a regular 4-gon (5 vertices)",
+  "source": "sections/even-counts.tex: §3.3 Prescribing the vertex count (Theorem 1.2(i))",
+  "parameters": {
+    "base_sides": 4,
+    "height": 1.1941189212802852
+  },
+  "representation": "Original paper polygon presentation; zero-based face indices; paper coordinate units"
+}

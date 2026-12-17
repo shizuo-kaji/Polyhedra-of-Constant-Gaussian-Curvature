@@ -369,7 +369,7 @@
   "expected_vertices": 32,
   "expected_defect": -0.7853981633974483,
   "construction": "Drilling an octagonal tunnel through the genus-two window surface",
-  "source": "sections/embedded-details.tex: Drilling",
+  "source": "sections/drilling.tex: §3.1 Lemma 3.1 (companion n=8 example)",
   "parameters": {
     "base_genus": 2,
     "tunnels": 1,

@@ -64,11 +64,15 @@ def render_preview(models, output):
     import matplotlib.pyplot as plt
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
     wanted = [
-        "embedded_orientable_g1_v9_flat_torus", "embedded_orientable_g3_v24_windows",
-        "embedded_orientable_g6_v35_central_handle", "embedded_orientable_g8_v48_shared_windows",
-        "immersed_nonorientable_g1_v9_projective_plane", "immersed_nonorientable_g2_v15_klein_bottle",
-        "immersed_nonorientable_g3_v27_mobius_bands", "singular_nonorientable_g3_v15_antiprism",
-        "singular_nonorientable_g4_v12_cubohemioctahedron",
+        "embedded_orientable_g1_v9_flat_torus",
+        "embedded_orientable_g3_v24_windows",
+        "embedded_orientable_g4_v18_leopold_drilling",
+        "embedded_orientable_g3_v25_corner_replacement",
+        "immersed_nonorientable_g1_v9_projective_plane",
+        "immersed_nonorientable_g2_v15_klein_bottle",
+        "immersed_nonorientable_g3_v27_mobius_bands",
+        "immersed_nonorientable_g5_v27_face_crosscaps",
+        "immersed_nonorientable_g8_v18_mirror_drilling",
     ]
     chosen = [m for name in wanted for m in models if m["name"] == name]
     if not chosen:

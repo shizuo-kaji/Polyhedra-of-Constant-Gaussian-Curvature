@@ -1,0 +1,56 @@
+{
+  "vertices": 42884,
+  "triangles": 85760,
+  "edges": 128640,
+  "closed": true,
+  "manifold_vertex_links": true,
+  "consistent_winding": true,
+  "boundary_components": 8,
+  "positive_boundary_components": 1,
+  "cavity_boundary_components": 7,
+  "shell_volumes_mm3": [
+    45595.928682489866,
+    -275.867663110778,
+    -15732.698810707208,
+    -68.47302221282305,
+    -275.6607295535647,
+    -68.76266819381831,
+    -68.69281924292142,
+    -276.4669349285396
+  ],
+  "signed_volume_mm3": 28829.306034540055,
+  "method": "unsigned triangle distance union; Lewiner marching cubes",
+  "source_size_mm": 80.0,
+  "source_scale": 36.50839177127956,
+  "source_center": [
+    -0.09563851101946419,
+    0.10415528519512957,
+    0.026899578729255053
+  ],
+  "thickness_mm": 2.4,
+  "pitch_mm": 0.8,
+  "effective_thickness_mm": 2.4,
+  "isosurface_level_relative_adjustment": 0.0,
+  "grid_shape": [
+    108,
+    103,
+    37
+  ],
+  "extent_mm": [
+    82.24382781982422,
+    77.63621139526367,
+    24.963440895080566
+  ],
+  "source_vertices": 12,
+  "source_triangles": 22,
+  "preserves_source_vertex_counts_and_defects": false,
+  "subvoxel_cavities_filled": 6,
+  "subvoxel_cavities_filled_mm3": 0.0042721054306535415,
+  "elapsed_seconds": 0.53,
+  "float32_welded_vertices": 0,
+  "float32_collapsed_triangles_removed": 0,
+  "float32_coincident_triangles_removed": 0,
+  "source_model": "immersed_nonorientable_g1_v12_frustum_cap",
+  "source_stl_sha256": "d27faafed005a596f91ed4f7dff100ac6d3c301abc89812672f19aea6f2b5586",
+  "sha256": "88bf6488c3fbaf1b002b177b0dde2d8f220de1a316d8c458d909f1fa60235b0b"
+}

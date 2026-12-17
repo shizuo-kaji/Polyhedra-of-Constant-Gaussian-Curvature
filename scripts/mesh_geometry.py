@@ -107,6 +107,250 @@ def triangulate_face(vertices, face):
     return result
 
 
+def _point_in_poly2d(pt, poly):
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        if ((a[1] > pt[1]) != (b[1] > pt[1])) and (
+            pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]
+        ):
+            inside = not inside
+    return inside
+
+
+def triangulate_face_with_holes(vertices, outer_face, holes):
+    """Triangulate a planar polygon punctured by disjoint interior polygonal holes.
+
+    Uses only the existing boundary vertices (outer_face and holes), introducing
+    no auxiliary vertices. Returns triangles oriented coherently with outer_face.
+    """
+    vertices = np.asarray(vertices, dtype=float)
+    outer_ids = [int(i) for i in outer_face]
+    hole_lists = [[int(i) for i in h] for h in holes]
+    if not hole_lists:
+        return triangulate_face(vertices, outer_ids)
+
+    all_ids = outer_ids + [i for h in hole_lists for i in h]
+    if len(set(all_ids)) != len(all_ids):
+        raise ValueError("Outer boundary and holes must have pairwise disjoint vertices")
+
+    p0 = vertices[outer_ids[0]]
+    _, normal, _ = face_plane(vertices[outer_ids])
+    p_rel = vertices[all_ids] - p0
+    scale = max(float(np.max(np.linalg.norm(p_rel, axis=1))), 1e-15)
+    if float(np.max(np.abs(p_rel @ normal))) > 2e-10 * scale:
+        raise ValueError("Hole vertices do not lie in the outer face plane")
+
+    ex = vertices[outer_ids[1]] - p0
+    ex /= np.linalg.norm(ex)
+    ey = np.cross(normal, ex)
+    id_to_xy = {
+        idx: np.array([np.dot(vertices[idx] - p0, ex), np.dot(vertices[idx] - p0, ey)])
+        for idx in all_ids
+    }
+
+    def signed_area(cyc):
+        xy = np.array([id_to_xy[i] for i in cyc])
+        return 0.5 * float(np.sum(cross2(xy, np.roll(xy, -1, axis=0))))
+
+    if signed_area(outer_ids) < 0:
+        ey = -ey
+        normal = -normal
+        for idx in all_ids:
+            id_to_xy[idx][1] = -id_to_xy[idx][1]
+
+    # Ensure every hole cycle is CCW before reversing to CW for interior-on-left half-edges.
+    ccw_holes = [h if signed_area(h) > 0 else list(reversed(h)) for h in hole_lists]
+    outer_poly = np.array([id_to_xy[i] for i in outer_ids])
+    hole_polys = [np.array([id_to_xy[i] for i in h]) for h in ccw_holes]
+    tol = 1e-11 * scale**2
+
+    for h_poly in hole_polys:
+        for pt in h_poly:
+            if not _point_in_poly2d(pt, outer_poly):
+                raise ValueError("Hole vertex lies outside the punctured face")
+
+    directed = []
+    segments = []
+    for cyc in [outer_ids] + [list(reversed(h)) for h in ccw_holes]:
+        for i in range(len(cyc)):
+            u, v = cyc[i], cyc[(i + 1) % len(cyc)]
+            directed.append((u, v))
+            segments.append((u, v))
+    existing = {tuple(sorted(e)) for e in segments}
+
+    def conflicts(u, v):
+        a, b = id_to_xy[u], id_to_xy[v]
+        for su, sv in segments:
+            c, d = id_to_xy[su], id_to_xy[sv]
+            common = {u, v} & {su, sv}
+            if common:
+                shared = next(iter(common))
+                o1 = v if u == shared else u
+                o2 = sv if su == shared else su
+                d1, d2 = id_to_xy[o1] - id_to_xy[shared], id_to_xy[o2] - id_to_xy[shared]
+                if abs(cross2(d1, d2)) <= tol and np.dot(d1, d2) > 0:
+                    return True
+                continue
+            u1, v1 = cross2(b - a, c - a), cross2(b - a, d - a)
+            w1, z1 = cross2(d - c, a - c), cross2(d - c, b - c)
+            proper = ((u1 > tol and v1 < -tol) or (v1 > tol and u1 < -tol)) and (
+                (w1 > tol and z1 < -tol) or (z1 > tol and w1 < -tol)
+            )
+            touch = any(
+                abs(t) <= tol and np.dot(p - q, p - r) <= tol
+                for t, p, q, r in ((u1, c, a, b), (v1, d, a, b), (w1, a, c, d), (z1, b, c, d))
+            )
+            if proper or touch:
+                return True
+        return False
+
+    cands = []
+    for ia in range(len(all_ids)):
+        for ib in range(ia + 1, len(all_ids)):
+            u, v = all_ids[ia], all_ids[ib]
+            if tuple(sorted((u, v))) not in existing:
+                cands.append((float(np.linalg.norm(id_to_xy[u] - id_to_xy[v])), u, v))
+    cands.sort(key=lambda item: item[0])
+
+    for _, u, v in cands:
+        mid = 0.5 * (id_to_xy[u] + id_to_xy[v])
+        if not _point_in_poly2d(mid, outer_poly):
+            continue
+        if any(_point_in_poly2d(mid, hp) for hp in hole_polys):
+            continue
+        if not conflicts(u, v):
+            segments.append((u, v))
+            directed.append((u, v))
+            directed.append((v, u))
+
+    out_edges = defaultdict(set)
+    dir_set = set(directed)
+    for u, v in directed:
+        out_edges[u].add(v)
+
+    triangles = []
+    used = set()
+    for u, v in directed:
+        if (u, v) in used:
+            continue
+        chosen = None
+        au, av = id_to_xy[u], id_to_xy[v]
+        for w in out_edges[v]:
+            if w == u or (w, u) not in dir_set:
+                continue
+            aw = id_to_xy[w]
+            if cross2(av - au, aw - au) <= tol:
+                continue
+            empty = True
+            for z in all_ids:
+                if z in (u, v, w):
+                    continue
+                az = id_to_xy[z]
+                if (
+                    cross2(av - au, az - au) >= -tol
+                    and cross2(aw - av, az - av) >= -tol
+                    and cross2(au - aw, az - aw) >= -tol
+                ):
+                    empty = False
+                    break
+            if empty:
+                chosen = w
+                break
+        if chosen is None:
+            raise ValueError("Failed to extract triangle in punctured face triangulation")
+        used.update({(u, v), (v, chosen), (chosen, u)})
+        triangles.append([u, v, chosen])
+
+    expected_area = signed_area(outer_ids) - sum(signed_area(h) for h in ccw_holes)
+    actual_area = sum(signed_area(t) for t in triangles)
+    if abs(actual_area - expected_area) > 1e-9 * scale**2:
+        raise ValueError("Punctured triangulation area mismatch")
+    return triangles
+
+
+def spherical_link_is_simple(vertices, triangles):
+    """Check geometric local injectivity (embeddedness of every vertex star).
+
+    Returns (True, None) when every vertex link projects to a simple spherical
+    polygon on the unit sphere around that vertex, or (False, vertex_index) when
+    local injectivity fails at vertex_index.
+    """
+    vertices = np.asarray(vertices, dtype=float)
+    triangles = np.asarray(triangles, dtype=int)
+    n = len(vertices)
+    tri_pairs = [[] for _ in range(n)]
+    for t in triangles:
+        for k in range(3):
+            tri_pairs[int(t[k])].append((int(t[(k + 1) % 3]), int(t[(k + 2) % 3])))
+    for v in range(n):
+        rays = {}
+        for a, b in tri_pairs[v]:
+            for u in (a, b):
+                if u not in rays:
+                    vec = vertices[u] - vertices[v]
+                    length = np.linalg.norm(vec)
+                    if length <= 1e-15:
+                        return False, v
+                    rays[u] = vec / length
+        arcs = tri_pairs[v]
+        for i in range(len(arcs)):
+            a1, b1 = arcs[i]
+            A, B = rays[a1], rays[b1]
+            n1 = np.cross(A, B)
+            ln1 = np.linalg.norm(n1)
+            if ln1 < 1e-12:
+                return False, v
+            n1 /= ln1
+            for j in range(i + 1, len(arcs)):
+                a2, b2 = arcs[j]
+                common = {a1, b1} & {a2, b2}
+                C, D = rays[a2], rays[b2]
+                n2 = np.cross(C, D)
+                ln2 = np.linalg.norm(n2)
+                if ln2 < 1e-12:
+                    return False, v
+                n2 /= ln2
+                if len(common) == 2:
+                    return False, v
+                if len(common) == 1:
+                    c = next(iter(common))
+                    o1 = b1 if a1 == c else a1
+                    o2 = b2 if a2 == c else a2
+                    if np.linalg.norm(np.cross(n1, n2)) < 1e-10:
+                        u1 = rays[o1] - np.dot(rays[o1], rays[c]) * rays[c]
+                        u2 = rays[o2] - np.dot(rays[o2], rays[c]) * rays[c]
+                        if np.dot(u1, u2) > 0:
+                            return False, v
+                    continue
+                line = np.cross(n1, n2)
+                ln = np.linalg.norm(line)
+                if ln < 1e-10:
+                    for P in (A, B):
+                        if (np.dot(np.cross(C, P), n2) >= -1e-11
+                                and np.dot(np.cross(P, D), n2) >= -1e-11
+                                and np.dot(C + D, P) > 0):
+                            return False, v
+                    for P in (C, D):
+                        if (np.dot(np.cross(A, P), n1) >= -1e-11
+                                and np.dot(np.cross(P, B), n1) >= -1e-11
+                                and np.dot(A + B, P) > 0):
+                            return False, v
+                    continue
+                cand = line / ln
+                for P in (cand, -cand):
+                    in1 = (np.dot(np.cross(A, P), n1) >= -1e-11
+                           and np.dot(np.cross(P, B), n1) >= -1e-11
+                           and np.dot(A + B, P) > 0)
+                    in2 = (np.dot(np.cross(C, P), n2) >= -1e-11
+                           and np.dot(np.cross(P, D), n2) >= -1e-11
+                           and np.dot(C + D, P) > 0)
+                    if in1 and in2:
+                        return False, v
+    return True, None
+
+
 def edge_incidence(faces):
     edges = defaultdict(list)
     for fi, face in enumerate(faces):

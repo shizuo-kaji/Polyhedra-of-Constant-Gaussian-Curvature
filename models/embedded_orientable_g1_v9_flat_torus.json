@@ -144,13 +144,13 @@
   "expected_vertices": 9,
   "expected_defect": 0.0,
   "construction": "A flat torus with nine vertices",
-  "source": "main.tex: A flat torus with nine vertices; sections/torus-embedding.tex",
+  "source": "sections/torus-embedding.tex: Appendix B, Figure 10",
   "parameters": {
     "theta": 0.7853981633974483,
     "ring_heights": [
-      0,
+      0.0,
       0.5,
-      1
+      1.0
     ]
   },
   "representation": "Original paper polygon presentation; zero-based face indices; paper coordinate units"

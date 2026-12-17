@@ -1,0 +1,21 @@
+{
+  "method": "Uniformly scaled embedded solid boundary; no thickening",
+  "size_mm": 80.0,
+  "scale": 23.29595651166139,
+  "vertices": 18,
+  "triangles": 40,
+  "edges": 60,
+  "closed": true,
+  "manifold_vertex_links": true,
+  "consistent_winding": true,
+  "boundary_components": 1,
+  "positive_boundary_components": 1,
+  "cavity_boundary_components": 0,
+  "shell_volumes_mm3": [
+    108539.83715282811
+  ],
+  "signed_volume_mm3": 108539.83715282813,
+  "source_model": "embedded_orientable_g2_v18_window_chain",
+  "source_stl_sha256": "bba06c44b0c32c1be8205181a4609aeea59d494af6073d747852074491d64e74",
+  "sha256": "c8439ba1f35f2bb1287326bd69d3531f8c4af4faa186e3d6254558702f37e288"
+}

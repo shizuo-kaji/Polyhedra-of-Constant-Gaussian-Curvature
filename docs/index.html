@@ -20,6 +20,7 @@
   <symbol id="i-steps" viewBox="0 0 16 16"><path d="M1.5 14h4v-4h4V6h4V2"/><path d="M11 2h2.5v2.5"/></symbol>
   <symbol id="i-model" viewBox="0 0 16 16"><path d="M8 1.6l5.8 3.2v6.4L8 14.4l-5.8-3.2V4.8zM2.2 4.8L8 8l5.8-3.2M8 8v6.4"/></symbol>
   <symbol id="i-find" viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2L14.5 14.5"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 16 16"><path d="M8 2.2v8.2M4.8 7.4L8 10.6l3.2-3.2M2.5 13.2h11"/></symbol>
 </svg>
 
 <header class="site-header">
@@ -42,28 +43,28 @@
       <div>
         <p class="eyebrow">Companion to the manuscript · Hisakawa, Kaji &amp; Kawai</p>
         <h1 id="guide-heading">How the constructions work</h1>
-        <p class="guide-lead">A smooth closed surface of constant Gaussian curvature in ℝ³ must be a round sphere. In contrast, every connected closed surface admits a polyhedral immersion with equal angle defects at all vertices, and an embedding when orientable. Every construction in the paper combines <strong>six symmetric pieces</strong> (Table 1) using <strong>boundary-turning Gauss–Bonnet calculus</strong> (§2.1) and <strong>planar corner replacement</strong> (§2.2).</p>
+        <p class="guide-lead">A smooth connected closed surface immersed in ℝ³ with constant Gaussian curvature must be a round sphere. Every connected closed surface admits a polyhedral immersion with equal angle defects at all vertices. For orientable surfaces we can choose an embedding. The constructions use the <strong>Gauss–Bonnet theorem</strong> to match boundary turnings along seams (§2.1). To prescribe the vertex count we also replace corners of a planar polygon (§2.2).</p>
         <ul class="tour" aria-label="What each mode does">
-          <li><button type="button" data-goto="construction"><svg class="icon"><use href="#i-steps"/></svg>Constructions</button> step through a proof in 3D and check every defect</li>
-          <li><button type="button" data-goto="general"><svg class="icon"><use href="#i-model"/></svg>Models</button> browse all coordinate models and measure them</li>
-          <li><button type="button" data-goto="target"><svg class="icon"><use href="#i-find"/></svg>Find a CCP</button> get a recipe for any genus and vertex count</li>
+          <li><button type="button" data-goto="construction"><svg class="icon"><use href="#i-steps"/></svg>Constructions</button> follow the constructions in 3D, take cross-sections and inspect angle defects</li>
+          <li><button type="button" data-goto="general"><svg class="icon"><use href="#i-model"/></svg>Models</button> inspect 65 coordinate models, unfolded vertex stars and self-intersections</li>
+          <li><button type="button" data-goto="target"><svg class="icon"><use href="#i-find"/></svg>Find a CCP</button> look up a vertex count and explore available diagrams and 3D models</li>
         </ul>
       </div>
       <div class="theorem-pills" aria-label="Main theorems">
         <div class="theorem-pill">
           <span class="pill-tag">Theorem 1.1</span>
           <strong>Existence in every genus</strong>
-          <span>Embedded for every orientable surface; immersed for every non-orientable surface.</span>
+          <span>Embedded for every orientable closed surface; immersed for every non-orientable closed surface.</span>
         </div>
         <div class="theorem-pill">
           <span class="pill-tag">Theorem 1.2</span>
           <strong>Vertex-count spectra</strong>
-          <span>All v ≥ 8g (orientable, g ≥ 2; sphere v ≥ 4) and all v ≥ 36(g − 2) (non-orientable, g ≥ 3; ℝP² v ≥ 9).</span>
+          <span>Every v ≥ 8g (orientable g ≥ 2; sphere v ≥ 4) and every v ≥ 11g (non-orientable g ≥ 3; ℝP² v ≥ 9).</span>
         </div>
         <div class="theorem-pill">
           <span class="pill-tag">Theorem 1.3</span>
           <strong>Linear upper bounds</strong>
-          <span>e<sub>g</sub> ≤ 6(g − 1) and i<sub>g</sub> ≤ 9g (g ≥ 3); i<sub>g</sub> ≤ 9(g − 2) for g ≥ 5.</span>
+          <span>e<sub>g</sub> ≤ 6(g − 1) and i<sub>g</sub> ≤ 9g (g ≥ 3); i<sub>g</sub> ≤ 9(g − 2) for g ≥ 5; i<sub>g</sub> ≤ 3(g − 2) for even g ≥ 8.</span>
         </div>
       </div>
     </div>
@@ -71,21 +72,22 @@
     <nav class="guide-toc" aria-label="On this page">
       <button type="button" data-scroll="pieces-heading"><b>1</b> Building blocks</button>
       <button type="button" data-scroll="roadmap-heading"><b>2</b> Proof roadmap</button>
-      <button type="button" data-scroll="bounds-heading"><b>3</b> Vertex bounds</button>
+      <button type="button" data-scroll="bounds-heading"><b>3</b> Vertex bounds &amp; spectra</button>
+      <button type="button" data-scroll="singular-heading"><b>4</b> Singular models</button>
     </nav>
 
     <section class="guide-block" aria-labelledby="pieces-heading">
       <div class="block-head">
         <div>
           <p class="eyebrow">§2.1 · Lemma 2.4, Equation 3, Table 1</p>
-          <h2 id="pieces-heading"><span class="num">1</span>The six building-block pieces</h2>
+          <h2 id="pieces-heading"><span class="num">1</span>The seven building-block pieces</h2>
         </div>
         <div class="formula-banner" aria-label="Boundary Gauss–Bonnet and replacement formulas">
           <span>Σ<sub>v</sub> k<sub>X</sub>(v) = 2πχ(X)</span>
           <span>δ<sub>new</sub> − δ<sub>old</sub> = k<sub>Y</sub> − k<sub>D</sub></span>
         </div>
       </div>
-      <p class="block-intro">At an interior vertex, k<sub>X</sub>(v) = 2π − Θ<sub>X</sub>(v) is the angle defect; at a boundary vertex, k<sub>X</sub>(v) = π − Θ<sub>X</sub>(v) is the boundary turning. When two pieces meet along a seam, their turnings add. Symmetry and Lemma 2.4(i) fix the turning on each orbit without casework.</p>
+      <p class="block-intro">At an interior vertex, k<sub>X</sub>(v) = 2π − Θ<sub>X</sub>(v) is the angle defect; at a boundary vertex, k<sub>X</sub>(v) = π − Θ<sub>X</sub>(v) is the boundary turning. When two pieces meet along a seam, their turnings add. If only one vertex orbit has unknown turning, symmetry and Lemma 2.4(i) determine it.</p>
       <div class="table-scroll" id="pieces-grid"></div>
     </section>
 
@@ -96,15 +98,23 @@
     </section>
 
     <section class="guide-block" aria-labelledby="bounds-heading">
-      <p class="eyebrow">§5 · Proposition 5.2, Table 2</p>
-      <h2 id="bounds-heading"><span class="num">3</span>Minimum vertex counts in small genera</h2>
-      <p class="block-intro">Select any entry to open its recipe in <em>Find a CCP</em>.</p>
+      <p class="eyebrow">§5 · Proposition 5.1, Corollary 5.2, Table 2</p>
+      <h2 id="bounds-heading"><span class="num">3</span>Vertex bounds and realised spectra</h2>
+      <p class="block-intro">Heawood’s inequality gives lower bounds of order √g, whereas the constructed upper bounds in Theorem 1.3 are linear in g (dropping to 3(g − 2) for even non-orientable genera g ≥ 8 via mirror drilling). Select an upper bound to see its construction and any available 3D model.</p>
       <ul class="bounds-legend" aria-label="Table key">
         <li><span class="bound-btn exact">8</span> exact minimum</li>
-        <li><span class="bound-btn paper">[a, b]</span> known lower bound a, constructed upper bound b</li>
-        <li><span class="bound-btn notes">[a, b†]</span> upper bound from a companion coordinate model</li>
+        <li><span class="bound-btn paper">[a, b]</span> known lower bound a, paper upper bound b</li>
+        <li><span class="bound-btn notes">[a, b†]</span> upper bound from an explicit companion coordinate model</li>
       </ul>
       <div class="table-scroll" id="bounds-table-wrap"></div>
+      <div class="bounds-charts" id="bounds-chart-wrap" aria-label="Vertex bounds and continuous spectra across genera 0 to 12"></div>
+    </section>
+
+    <section class="guide-block" aria-labelledby="singular-heading">
+      <p class="eyebrow">Appendix C · Figures 11–12, Table 3</p>
+      <h2 id="singular-heading"><span class="num">4</span>Singular constant-defect models</h2>
+      <p class="block-intro">Dropping local injectivity (allowing non-embedded vertex stars while keeping simple planar faces) allows six-vertex models of the torus and the projective plane and a nine-vertex model of the Klein bottle. The flat immersion of the Klein bottle in Corollary 4.3 has 15 vertices. Select any row to inspect its 3D geometry and self-crossing vertex link.</p>
+      <div class="table-scroll" id="singular-table-wrap"></div>
     </section>
   </section>
 
@@ -112,7 +122,7 @@
   <section id="planner" class="frame" hidden aria-labelledby="target-heading">
     <div class="page-head">
       <h1 id="target-heading">Find a CCP</h1>
-      <p>Choose a surface and a vertex count. Orientable targets use embeddings (Theorem 1.2(i): every v ≥ 8g); non-orientable targets use immersions (Theorem 1.2(ii): every v ≥ 36(g − 2)).</p>
+      <p>Choose a surface and a vertex count to see the known bounds and a construction when available. Supported families have live 3D previews up to 220 vertices. For larger counts the planner gives the construction steps.</p>
     </div>
     <div class="target-layout">
       <section class="target-inputs" aria-labelledby="parameters-heading">
@@ -133,7 +143,7 @@
         <details class="advanced" id="target-advanced">
           <summary>Advanced</summary>
           <label for="target-impl">Construction implementation</label>
-          <select id="target-impl"><option value="current">Current paper (corner replacement, frusta, M(p, q, h))</option><option value="legacy">Previous implementation (chains, truncations, M_alt)</option></select>
+          <select id="target-impl"><option value="current">Current paper (corner replacement, mirror drilling, M(p, q, h))</option><option value="legacy">Previous implementation (chains, truncations, M_alt)</option></select>
         </details>
       </section>
       <section class="target-output" id="target-result" aria-live="polite" aria-atomic="true">
@@ -158,9 +168,15 @@
       <!-- Left: what to look at -->
       <nav class="catalogue" aria-label="Choose what to display">
         <div class="cat-head">
-          <label for="model" id="choose-label">Model</label>
+          <label for="model" id="choose-label">Models</label>
           <select id="model"></select><select id="route" aria-label="Construction" hidden></select>
-          <input id="model-filter" type="search" placeholder="Filter, e.g. torus or g=3" aria-label="Filter models" autocomplete="off">
+          <input id="model-filter" type="search" placeholder="Filter, e.g. leopold, mirror, g=4" aria-label="Filter models" autocomplete="off">
+          <div class="cat-pills" id="model-quick-filters" role="group" aria-label="Filter by collection">
+            <button type="button" data-cat="all" aria-pressed="true">All</button>
+            <button type="button" data-cat="paper" aria-pressed="false">Paper</button>
+            <button type="button" data-cat="table2" aria-pressed="false">Table 2 †</button>
+            <button type="button" data-cat="singular" aria-pressed="false">Singular</button>
+          </div>
         </div>
         <div class="cat-list" id="route-list" hidden></div>
         <div class="cat-list" id="model-list"></div>
@@ -170,12 +186,29 @@
       <div class="stage">
         <div class="viewport"><canvas id="mesh" tabindex="0" aria-label="Interactive polyhedral surface. Use arrow keys to rotate and plus or minus to zoom. Click a vertex, edge, or corner to inspect its angle defect or measurement."></canvas>
           <div id="render-error" role="alert" hidden></div>
-          <div class="tools" role="group" aria-label="Camera"><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button><button id="reset" aria-label="Reset view" title="Reset view">↺</button></div>
+          <div class="tools" role="group" aria-label="Camera">
+            <button id="top-view" class="tool-text" aria-label="Top plan view (xy)" title="Top-down plan view along z">xy</button>
+            <button id="spin" class="tool-text" aria-pressed="false" aria-label="Auto-rotate surface" title="Toggle gentle rotation">⟳</button>
+            <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+            <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+            <button id="reset" aria-label="Reset view" title="Reset view">↺</button>
+          </div>
         </div>
         <div class="view-options" role="group" aria-label="Display options">
           <label class="chip"><input type="checkbox" id="wire" checked><span>Edges</span></label>
           <label class="chip"><input type="checkbox" id="annotate" checked><span>Label</span></label>
-          <label class="chip" id="defect-color-wrap" hidden title="Colour vertices by whether they already have the target defect"><input type="checkbox" id="defect-colors" checked><span>Defect colours</span></label>
+          <label class="chip" title="Translucent view revealing internal tunnels, waists and hidden sheets"><input type="checkbox" id="xray"><span>X-ray</span></label>
+          <label class="chip" title="Clip with a horizontal plane and display the 2D cross-section"><input type="checkbox" id="slice-toggle"><span>Slice</span></label>
+          <span class="slice-bar" id="slice-bar" hidden>
+            <input type="range" id="slice-range" min="-0.95" max="0.95" step="0.01" value="0" aria-label="Cross-section height">
+          </span>
+          <label class="chip" id="intersections-wrap" hidden title="Highlight self-intersection curves where sheets cross"><input type="checkbox" id="show-intersections" checked><span>Crossings</span></label>
+          <select id="color-mode" class="chip-select" aria-label="Face colouring">
+            <option value="uniform">Colour: Uniform</option>
+            <option value="polygon">Colour: By n-gon</option>
+            <option value="piece">Colour: By piece</option>
+          </select>
+          <label class="chip" id="defect-color-wrap" hidden title="Colour vertices by whether they already have the target defect"><input type="checkbox" id="defect-colors" checked><span>Defect status</span></label>
           <label class="chip" id="reveal-wrap" hidden title="Show the rest of the surface as a faint outline"><input id="reveal" type="checkbox"><span>Isolate changes</span></label>
         </div>
         <ul class="colour-key" id="colour-key" aria-label="Colour key"></ul>
@@ -220,6 +253,11 @@
           <div class="defect-line"><span id="defect-label"></span><strong id="defect"></strong></div>
           <div class="defect-line" id="boundary-line" hidden><span id="boundary-label"></span><strong id="boundary-turning"></strong></div>
           <div class="defect-line" id="gb-line" hidden><span>Gauss–Bonnet Σ k<sub>X</sub></span><strong id="gb-check"></strong></div>
+          <div class="defect-line" id="injectivity-line"><span id="injectivity-label">Local injectivity</span><strong id="injectivity-status"></strong></div>
+          <div class="export-row" aria-label="Download current surface">
+            <button type="button" id="export-obj" class="act"><svg class="icon"><use href="#i-dl"/></svg><span>Polygonal OBJ</span></button>
+            <button type="button" id="export-stl" class="act"><svg class="icon"><use href="#i-dl"/></svg><span>Triangulated STL</span></button>
+          </div>
         </section>
 
         <section class="panel-section measure" aria-labelledby="measurement-heading">
@@ -239,8 +277,9 @@
           <div id="angle-box" hidden><div class="pair"><div><label for="face">Face</label><select id="face"></select></div><div><label for="corner">Corner</label><select id="corner"></select></div></div></div>
           <div class="reading"><output id="value"></output><span id="length-units" hidden>model units</span></div>
           <div id="vertex-meta" class="vertex-meta" hidden></div>
+          <div id="vertex-star-diagram" class="vertex-star-diagram" hidden></div>
           <div id="vertex-breakdown" class="vertex-breakdown" hidden></div>
-          <p class="hint" id="measure-help">Click a vertex on the surface or choose one above to verify its angle sum and defect.</p>
+          <p class="hint" id="measure-help">Click a vertex on the surface or choose one above to verify its angle sum, unfolded star and spherical link.</p>
         </section>
       </aside>
     </div>
